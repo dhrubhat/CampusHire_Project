@@ -39,7 +39,8 @@
 <!-- Primary Metric KPI Cards -->
 <div class="row g-3 mb-4">
     <div class="col-6 col-md-4 col-xl">
-        <div class="card kpi-card h-100 shadow-sm border-0">
+        <a href="#student-roster" class="kpi-card-link">
+        <div class="card kpi-card h-100 shadow-sm border-0" tabindex="0">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
@@ -52,10 +53,25 @@
                     </div>
                 </div>
             </div>
+            <div class="kpi-breakdown-popover">
+                <div class="fw-semibold text-primary mb-1">Student &amp; Recruitment Breakdown</div>
+                <div class="d-flex justify-content-between"><span>Total Students:</span><strong>{{ kpis.total_students }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Resumes Uploaded:</span><strong>{{ kpis.total_resumes }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Verified Resumes:</span><strong>{{ kpis.verified_resumes }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Pending Verification:</span><strong>{{ kpis.pending_resumes }}</strong></div>
+                <hr class="my-1 border-secondary">
+                <div class="d-flex justify-content-between"><span>Applied:</span><strong>{{ kpis.applied_count }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Shortlisted:</span><strong>{{ kpis.shortlisted_count }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Interview Scheduled:</span><strong>{{ kpis.interview_count }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Selected (Offers):</span><strong class="text-success">{{ kpis.total_selected }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Rejected:</span><strong>{{ kpis.rejected_count }}</strong></div>
+            </div>
         </div>
+        </a>
     </div>
     <div class="col-6 col-md-4 col-xl">
-        <div class="card kpi-card kpi-info h-100 shadow-sm border-0">
+        <a href="#campus-drives" class="kpi-card-link">
+        <div class="card kpi-card kpi-info h-100 shadow-sm border-0" tabindex="0">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
@@ -68,10 +84,18 @@
                     </div>
                 </div>
             </div>
+            <div class="kpi-breakdown-popover">
+                <div class="fw-semibold text-info mb-1">Partner Breakdown</div>
+                <div class="d-flex justify-content-between"><span>Registered Companies:</span><strong>{{ kpis.total_companies }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Active Recruiters:</span><strong>{{ kpis.total_recruiters }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Click to view:</span><strong>Campus Drives</strong></div>
+            </div>
         </div>
+        </a>
     </div>
     <div class="col-6 col-md-4 col-xl">
-        <div class="card kpi-card kpi-info h-100 shadow-sm border-0">
+        <a href="{{ url_for('admin.opportunities', status='open') }}" class="kpi-card-link">
+        <div class="card kpi-card kpi-info h-100 shadow-sm border-0" tabindex="0">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
@@ -84,10 +108,18 @@
                     </div>
                 </div>
             </div>
+            <div class="kpi-breakdown-popover">
+                <div class="fw-semibold text-success mb-1">Drive Breakdown</div>
+                <div class="d-flex justify-content-between"><span>Open Drives:</span><strong>{{ kpis.active_drives }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Total Drives:</span><strong>{{ opportunities|length }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Upcoming Schedules:</span><strong>{{ kpis.scheduled_drives }}</strong></div>
+            </div>
         </div>
+        </a>
     </div>
     <div class="col-6 col-md-6 col-xl">
-        <div class="card kpi-card kpi-warning h-100 shadow-sm border-0">
+        <a href="{{ url_for('admin.opportunities') }}" class="kpi-card-link">
+        <div class="card kpi-card kpi-warning h-100 shadow-sm border-0" tabindex="0">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
@@ -100,10 +132,20 @@
                     </div>
                 </div>
             </div>
+            <div class="kpi-breakdown-popover">
+                <div class="fw-semibold text-warning mb-1">Stage Breakdown</div>
+                <div class="d-flex justify-content-between"><span>Applied:</span><strong>{{ kpis.applied_count }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Shortlisted:</span><strong>{{ kpis.shortlisted_count }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Interview Scheduled:</span><strong>{{ kpis.interview_count }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Selected:</span><strong class="text-success">{{ kpis.total_selected }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Rejected:</span><strong>{{ kpis.rejected_count }}</strong></div>
+            </div>
         </div>
+        </a>
     </div>
     <div class="col-12 col-md-6 col-xl">
-        <div class="card kpi-card kpi-success h-100 shadow-sm border-0">
+        <a href="{{ url_for('admin.reports') }}" class="kpi-card-link">
+        <div class="card kpi-card kpi-success h-100 shadow-sm border-0" tabindex="0">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start">
                     <div>
@@ -116,7 +158,14 @@
                     </div>
                 </div>
             </div>
+            <div class="kpi-breakdown-popover">
+                <div class="fw-semibold text-success mb-1">Placement Outcomes</div>
+                <div class="d-flex justify-content-between"><span>Confirmed Offers:</span><strong class="text-success">{{ kpis.total_selected }}</strong></div>
+                <div class="d-flex justify-content-between"><span>In Interview Stage:</span><strong>{{ kpis.interview_count }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Click to view:</span><strong>NAAC / NIRF Reports</strong></div>
+            </div>
         </div>
+        </a>
     </div>
 </div>
 
@@ -257,7 +306,7 @@
 </div>
 
 <!-- Main Section: Campus Drives Box -->
-<div class="card shadow-sm border-0 mb-4">
+<div id="campus-drives" class="card shadow-sm border-0 mb-4">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-2">
             <i class="bi bi-briefcase-fill text-primary"></i>
@@ -328,7 +377,7 @@
 </div>
 
 <!-- Student Roster & Verification Box -->
-<div class="card shadow-sm border-0 mb-4">
+<div id="student-roster" class="card shadow-sm border-0 mb-4">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-2">
             <i class="bi bi-people-fill text-primary"></i>

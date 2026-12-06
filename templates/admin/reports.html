@@ -21,44 +21,102 @@
 {% if naac_summary %}
 <div class="row g-3 mb-4">
     <div class="col-6 col-md">
-        <div class="card kpi-card kpi-success border-0 shadow-sm">
+        <a href="{{ url_for('admin.dashboard') }}#student-roster" class="kpi-card-link">
+        <div class="card kpi-card kpi-success border-0 shadow-sm h-100" tabindex="0">
             <div class="card-body">
-                <div class="text-muted small">Unique Placed Students</div>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-medium">Unique Placed Students</span>
+                    <i class="bi bi-person-check-fill text-success"></i>
+                </div>
                 <div class="fs-2 fw-bold text-success">{{ naac_summary.unique_placed }}</div>
+                <div class="small text-muted">Hover for stage breakdown</div>
+            </div>
+            <div class="kpi-breakdown-popover">
+                <div class="fw-semibold text-success mb-1">Recruitment Breakdown</div>
+                <div class="d-flex justify-content-between"><span>Placed Students:</span><strong>{{ naac_summary.unique_placed }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Total Offers:</span><strong>{{ naac_summary.total_offers }}</strong></div>
             </div>
         </div>
+        </a>
     </div>
     <div class="col-6 col-md">
-        <div class="card kpi-card border-0 shadow-sm">
+        <a href="#naac-register" class="kpi-card-link">
+        <div class="card kpi-card border-0 shadow-sm h-100" tabindex="0">
             <div class="card-body">
-                <div class="text-muted small">Total Offers Issued</div>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-medium">Total Offers Issued</span>
+                    <i class="bi bi-award-fill text-warning"></i>
+                </div>
                 <div class="fs-2 fw-bold">{{ naac_summary.total_offers }}</div>
+                <div class="small text-muted">Hover for offer metrics</div>
+            </div>
+            <div class="kpi-breakdown-popover">
+                <div class="fw-semibold text-warning mb-1">Offer Distribution</div>
+                <div class="d-flex justify-content-between"><span>Total Offers:</span><strong>{{ naac_summary.total_offers }}</strong></div>
+                <div class="d-flex justify-content-between"><span>Unique Placed:</span><strong>{{ naac_summary.unique_placed }}</strong></div>
             </div>
         </div>
+        </a>
     </div>
     <div class="col-4 col-md">
-        <div class="card kpi-card kpi-info border-0 shadow-sm">
+        <a href="#naac-register" class="kpi-card-link">
+        <div class="card kpi-card kpi-info border-0 shadow-sm h-100" tabindex="0">
             <div class="card-body">
-                <div class="text-muted small">Highest CTC</div>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-medium">Highest CTC</span>
+                    <i class="bi bi-graph-up-arrow text-info"></i>
+                </div>
                 <div class="fs-3 fw-bold">{{ naac_summary.highest_ctc }} LPA</div>
+                <div class="small text-muted">Peak campus package</div>
+            </div>
+            <div class="kpi-breakdown-popover">
+                <div class="fw-semibold text-info mb-1">CTC Benchmarks</div>
+                <div class="d-flex justify-content-between"><span>Highest:</span><strong>{{ naac_summary.highest_ctc }} LPA</strong></div>
+                <div class="d-flex justify-content-between"><span>Average:</span><strong>{{ naac_summary.avg_ctc }} LPA</strong></div>
+                <div class="d-flex justify-content-between"><span>Median:</span><strong>{{ naac_summary.median_ctc }} LPA</strong></div>
             </div>
         </div>
+        </a>
     </div>
     <div class="col-4 col-md">
-        <div class="card kpi-card kpi-warning border-0 shadow-sm">
+        <a href="#naac-register" class="kpi-card-link">
+        <div class="card kpi-card kpi-warning border-0 shadow-sm h-100" tabindex="0">
             <div class="card-body">
-                <div class="text-muted small">Average CTC</div>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-medium">Average CTC</span>
+                    <i class="bi bi-cash-stack text-warning"></i>
+                </div>
                 <div class="fs-3 fw-bold">{{ naac_summary.avg_ctc }} LPA</div>
+                <div class="small text-muted">Mean across offers</div>
+            </div>
+            <div class="kpi-breakdown-popover">
+                <div class="fw-semibold text-warning mb-1">CTC Benchmarks</div>
+                <div class="d-flex justify-content-between"><span>Average:</span><strong>{{ naac_summary.avg_ctc }} LPA</strong></div>
+                <div class="d-flex justify-content-between"><span>Median:</span><strong>{{ naac_summary.median_ctc }} LPA</strong></div>
+                <div class="d-flex justify-content-between"><span>Highest:</span><strong>{{ naac_summary.highest_ctc }} LPA</strong></div>
             </div>
         </div>
+        </a>
     </div>
     <div class="col-4 col-md">
-        <div class="card kpi-card kpi-info border-0 shadow-sm">
+        <a href="#naac-register" class="kpi-card-link">
+        <div class="card kpi-card kpi-info border-0 shadow-sm h-100" tabindex="0">
             <div class="card-body">
-                <div class="text-muted small">Median CTC</div>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="text-muted small fw-medium">Median CTC</span>
+                    <i class="bi bi-bar-chart-fill text-primary"></i>
+                </div>
                 <div class="fs-3 fw-bold">{{ naac_summary.median_ctc }} LPA</div>
+                <div class="small text-muted">50th percentile CTC</div>
+            </div>
+            <div class="kpi-breakdown-popover">
+                <div class="fw-semibold text-primary mb-1">CTC Benchmarks</div>
+                <div class="d-flex justify-content-between"><span>Median:</span><strong>{{ naac_summary.median_ctc }} LPA</strong></div>
+                <div class="d-flex justify-content-between"><span>Average:</span><strong>{{ naac_summary.avg_ctc }} LPA</strong></div>
+                <div class="d-flex justify-content-between"><span>Highest:</span><strong>{{ naac_summary.highest_ctc }} LPA</strong></div>
             </div>
         </div>
+        </a>
     </div>
 </div>
 {% endif %}
@@ -97,7 +155,7 @@
 </div>
 
 <!-- NAAC Criterion 5.2 / NIRF Verified Placement Register -->
-<div class="card border-0 shadow-sm">
+<div id="naac-register" class="card border-0 shadow-sm">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
         <h5 class="mb-0 fw-bold"><i class="bi bi-award-fill me-2 text-success"></i>NAAC Criterion 5.2 / NIRF Verified Placement Register</h5>
         <span class="badge bg-success-subtle text-success">{{ naac_rows|length if naac_rows else 0 }} Verified Offer(s)</span>

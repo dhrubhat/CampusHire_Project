@@ -264,26 +264,16 @@ a:hover {
 /* KPI Cards & Highlight Cards */
 .kpi-card {
     position: relative;
-    overflow: hidden;
+    overflow: visible;
 }
-.kpi-card::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, #f97316, #fb923c);
-    opacity: 0.75;
+a.kpi-card-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    height: 100%;
 }
-.kpi-card.kpi-success::after {
-    background: linear-gradient(90deg, #22c55e, #4ade80);
-}
-.kpi-card.kpi-info::after {
-    background: linear-gradient(90deg, #38bdf8, #818cf8);
-}
-.kpi-card.kpi-warning::after {
-    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+a.kpi-card-link .kpi-card {
+    cursor: pointer;
 }
 
 .cp-kpi-icon {
@@ -586,4 +576,42 @@ html, body {
     .table {
         font-size: 0.875rem;
     }
+}
+
+
+/* =========================================================
+   Enhanced KPI Cards & Hover Breakdown Popover
+   ========================================================= */
+.kpi-card {
+    position: relative;
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+    cursor: default;
+}
+
+.kpi-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.28) !important;
+    z-index: 20;
+}
+
+.kpi-breakdown-popover {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 8px);
+    background: rgba(20, 24, 34, 0.97);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    padding: 12px 14px;
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.45);
+    font-size: 0.78rem;
+    color: #e9ecef;
+    z-index: 1050;
+    pointer-events: none;
+}
+
+.kpi-card:hover .kpi-breakdown-popover,
+.kpi-card:focus-within .kpi-breakdown-popover {
+    display: block;
 }

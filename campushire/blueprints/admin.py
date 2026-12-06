@@ -33,6 +33,11 @@ def dashboard():
         ).count(),
         "total_companies": Company.query.count(),
         "scheduled_drives": DriveSchedule.query.filter(DriveSchedule.event_date >= date.today()).count(),
+        "applied_count": Application.query.filter_by(status="Applied").count(),
+        "shortlisted_count": Application.query.filter_by(status="Shortlisted").count(),
+        "interview_count": Application.query.filter_by(status="Interview Scheduled").count(),
+        "rejected_count": Application.query.filter_by(status="Rejected").count(),
+        "verified_resumes": StudentProfile.query.filter_by(resume_verification_status="Verified").count(),
     }
     opportunities = Opportunity.query.order_by(Opportunity.created_at.desc()).all()
     students = StudentProfile.query.order_by(StudentProfile.cgpa.desc()).limit(10).all()

@@ -14,36 +14,44 @@
 
 <div class="row g-3 mb-4">
     <div class="col-md-3">
+        <a href="{{ url_for('recruiter.opportunities') }}" class="kpi-card-link">
         <div class="card kpi-card">
             <div class="card-body">
                 <div class="text-muted small">Company Drives</div>
                 <div class="fs-2 fw-bold">{{ kpis.total_drives }}</div>
             </div>
         </div>
+        </a>
     </div>
     <div class="col-md-3">
+        <a href="{{ url_for('recruiter.opportunities') }}" class="kpi-card-link">
         <div class="card kpi-card kpi-info">
             <div class="card-body">
                 <div class="text-muted small">Open Drives</div>
                 <div class="fs-2 fw-bold">{{ kpis.open_drives }}</div>
             </div>
         </div>
+        </a>
     </div>
     <div class="col-md-3">
+        <a href="{{ url_for('recruiter.opportunities') }}" class="kpi-card-link">
         <div class="card kpi-card kpi-warning">
             <div class="card-body">
                 <div class="text-muted small">Total Applicants</div>
                 <div class="fs-2 fw-bold">{{ kpis.total_applications }}</div>
             </div>
         </div>
+        </a>
     </div>
     <div class="col-md-3">
+        <a href="{{ url_for('recruiter.opportunities') }}" class="kpi-card-link">
         <div class="card kpi-card kpi-success">
             <div class="card-body">
                 <div class="text-muted small">Selected Candidates</div>
                 <div class="fs-2 fw-bold text-success">{{ kpis.selected }}</div>
             </div>
         </div>
+        </a>
     </div>
 </div>
 
