@@ -245,6 +245,10 @@ def profile():
     if request.method == "POST":
         roll_no = request.form.get("roll_no", "").strip().upper()
         branch = request.form.get("branch", "").strip().upper()
+        if branch == "OTHER":
+            custom_branch = request.form.get("custom_branch", "").strip().upper()
+            if custom_branch:
+                branch = custom_branch[:20]
         skills = request.form.get("skills", "").strip()
         target_company_raw = request.form.get("target_company_id", "").strip()
         target_company_id = int(target_company_raw) if target_company_raw.isdigit() else None

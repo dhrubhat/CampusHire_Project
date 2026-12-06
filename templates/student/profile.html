@@ -2,6 +2,34 @@
 {% block title %}Student Profile & Resume | CampusHire{% endblock %}
 
 {% block content %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3 p-md-4 d-flex flex-wrap align-items-center gap-3">
+        {% if profile.user.profile_picture %}
+            <img src="{{ url_for('public.get_avatar', user_id=profile.user.id) }}" alt="Student Photo" class="rounded-circle object-fit-cover border shadow-sm" style="width: 72px; height: 72px;">
+        {% else %}
+            <span class="cp-avatar fs-4" style="width: 72px; height: 72px;">{{ ui_initials }}</span>
+        {% endif %}
+        <div class="flex-grow-1">
+            <h5 class="fw-bold mb-1">Profile Picture</h5>
+            <p class="text-muted small mb-2">Upload or update your photo (PNG, JPG, JPEG, WEBP). Visible read-only to Placement Officers &amp; Recruiters.</p>
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+                <form method="post" action="{{ url_for('public.upload_avatar') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="file" name="avatar" accept=".png,.jpg,.jpeg,.webp" class="form-control form-control-sm" style="max-width: 240px;" required>
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="bi bi-camera me-1"></i>{{ 'Change Photo' if profile.user.profile_picture else 'Add Photo' }}
+                    </button>
+                </form>
+                {% if profile.user.profile_picture %}
+                <form method="post" action="{{ url_for('public.delete_avatar') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Remove Photo</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
 <div class="row g-4">
     <!-- Left Column: Academic Profile & Resume -->
     <div class="col-lg-7">
@@ -23,23 +51,24 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-medium">Course / Branch</label>
-                            <select name="branch" class="form-select" required>
-                                <optgroup label="Technical &amp; Engineering">
-                                    {% for b in ['BTech', 'MTech', 'BCA', 'MCA', 'CSE', 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL'] %}
+                            {% set known_branches = ['BTech', 'BCA', 'CSE', 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL', 'BCom', 'BBA', 'BSc', 'BDes', 'MCA', 'MTech', 'MCom', 'MBA', 'MSc'] %}
+                            {% set is_custom_branch = profile.branch and (profile.branch not in known_branches) %}
+                            <select name="branch" id="branchSelect" class="form-select" required>
+                                <optgroup label="Bachelors">
+                                    {% for b in ['BTech', 'BCA', 'CSE', 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL', 'BCom', 'BBA', 'BSc', 'BDes'] %}
                                         <option value="{{ b }}" {{ 'selected' if profile.branch == b else '' }}>{{ b }}</option>
                                     {% endfor %}
                                 </optgroup>
-                                <optgroup label="Commerce &amp; Management">
-                                    {% for b in ['BCom', 'MCom', 'BBA', 'MBA'] %}
+                                <optgroup label="Masters">
+                                    {% for b in ['MCA', 'MTech', 'MCom', 'MBA', 'MSc'] %}
                                         <option value="{{ b }}" {{ 'selected' if profile.branch == b else '' }}>{{ b }}</option>
                                     {% endfor %}
                                 </optgroup>
-                                <optgroup label="Sciences &amp; Other">
-                                    {% for b in ['BSc', 'MSc', 'BDes', 'Other'] %}
-                                        <option value="{{ b }}" {{ 'selected' if profile.branch == b else '' }}>{{ b }}</option>
-                                    {% endfor %}
+                                <optgroup label="Other">
+                                    <option value="Other" {{ 'selected' if (profile.branch == 'Other' or is_custom_branch) else '' }}>Other</option>
                                 </optgroup>
                             </select>
+                            <input type="text" name="custom_branch" id="customBranchInput" class="form-control mt-2 {{ '' if is_custom_branch else 'd-none' }}" maxlength="20" value="{{ profile.branch if is_custom_branch else '' }}" placeholder="Specify your course name">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-medium">Current CGPA (0–10)</label>
@@ -241,4 +270,19 @@
         {% endif %}
     </div>
 </div>
+<script>
+    (function () {
+        const sel = document.getElementById("branchSelect");
+        const inp = document.getElementById("customBranchInput");
+        if (!sel || !inp) return;
+        function toggleCustomBranch() {
+            const isOther = sel.value === "Other";
+            inp.classList.toggle("d-none", !isOther);
+            inp.required = isOther;
+            if (!isOther) inp.value = "";
+        }
+        sel.addEventListener("change", toggleCustomBranch);
+        toggleCustomBranch();
+    })();
+</script>
 {% endblock %}

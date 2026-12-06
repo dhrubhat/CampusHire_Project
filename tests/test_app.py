@@ -877,8 +877,14 @@ class PlacementPortalTestCase(unittest.TestCase):
             self.assertEqual(updated.interview_feedback, "Asked DSA and SQL joins.")
 
     def test_profile_picture_upload_and_readonly_view(self):
-        """Verify logged-in user can upload their own avatar and Admin/Recruiter can view it read-only."""
+        """Verify Student, Recruiter, and Admin can add/edit/remove their own photo and view student photos read-only."""
+        # 1. Student sees Profile Picture section on /student/profile, uploads & updates photo
         self.client.post("/login/student", data={"email": "priya@gmail.com", "password": "Student@123"})
+        sp_page = self.client.get("/student/profile")
+        self.assertEqual(sp_page.status_code, 200)
+        self.assertIn(b"Profile Picture", sp_page.data)
+        self.assertIn(b"Add Photo", sp_page.data)
+
         up_res = self.client.post(
             "/profile/avatar",
             data={"avatar": (io.BytesIO(b"\x89PNG\r\n\x1a\n"), "priya.png")},
@@ -894,11 +900,86 @@ class PlacementPortalTestCase(unittest.TestCase):
             self.assertIsNotNone(priya_user.profile_picture)
             priya_uid = priya_user.id
 
-        # Admin can view Priya's avatar read-only
+        # 2. Recruiter can access /profile, upload & update their own photo, and view student photo read-only
+        self.client.post("/login/recruiter", data={"email": "hr@razorpay.com", "password": "Recruiter@123"})
+        rec_prof = self.client.get("/profile")
+        self.assertEqual(rec_prof.status_code, 200)
+        self.assertIn(b"My Profile &amp; Photo", rec_prof.data)
+        rec_up = self.client.post(
+            "/profile/avatar",
+            data={"avatar": (io.BytesIO(b"\x89PNG\r\n\x1a\n"), "recruiter.png")},
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(rec_up.status_code, 200)
+        self.assertIn(b"Profile picture updated successfully.", rec_up.data)
+        av_rec_view = self.client.get(f"/avatars/{priya_uid}")
+        self.assertEqual(av_rec_view.status_code, 200)
+        av_rec_view.close()
+        self.client.post("/logout")
+
+        # 3. Admin (Placement Officer) can access /profile, upload/remove own photo, and view student photo read-only
         self.client.post("/login/admin", data={"email": "tpo@campus.ac.in", "password": "Admin@123"})
+        adm_prof = self.client.get("/profile")
+        self.assertEqual(adm_prof.status_code, 200)
+        adm_up = self.client.post(
+            "/profile/avatar",
+            data={"avatar": (io.BytesIO(b"\x89PNG\r\n\x1a\n"), "admin.png")},
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(adm_up.status_code, 200)
+        self.assertIn(b"Change Photo", adm_up.data)
+
         av_res = self.client.get(f"/avatars/{priya_uid}")
         self.assertEqual(av_res.status_code, 200)
         av_res.close()
+
+        del_res = self.client.post("/profile/avatar/delete", follow_redirects=True)
+        self.assertEqual(del_res.status_code, 200)
+        self.assertIn(b"Profile picture removed.", del_res.data)
+
+    def test_forgot_and_reset_password_flow(self):
+        """Verify Forgot Password link appears on all login portals, not on registration, and resets password."""
+        for login_url in ("/login/student", "/login/recruiter", "/login/admin"):
+            res = self.client.get(login_url)
+            self.assertEqual(res.status_code, 200)
+            self.assertIn(b"Forgot Password?", res.data)
+
+        reg_res = self.client.get("/register")
+        self.assertEqual(reg_res.status_code, 200)
+        self.assertNotIn(b"Forgot Password?", reg_res.data)
+
+        fp_res = self.client.post(
+            "/forgot-password",
+            data={"email": "priya@gmail.com"},
+            follow_redirects=True,
+        )
+        self.assertEqual(fp_res.status_code, 200)
+        self.assertIn(b"password reset link has been sent", fp_res.data)
+
+        with app.app_context():
+            from campushire.blueprints.auth import _password_reset_serializer
+
+            priya_user = User.query.filter_by(email="priya@gmail.com").first()
+            token = _password_reset_serializer().dumps({"user_id": priya_user.id, "email": priya_user.email})
+
+        reset_res = self.client.post(
+            f"/reset-password/{token}",
+            data={"password": "NewPassword@123", "confirm_password": "NewPassword@123"},
+            follow_redirects=True,
+        )
+        self.assertEqual(reset_res.status_code, 200)
+        self.assertIn(b"Password updated successfully!", reset_res.data)
+
+        # Verify login with new password works
+        login_res = self.client.post(
+            "/login/student",
+            data={"email": "priya@gmail.com", "password": "NewPassword@123"},
+            follow_redirects=True,
+        )
+        self.assertEqual(login_res.status_code, 200)
+        self.assertIn(b"Priya Nair", login_res.data)
 
 
 if __name__ == "__main__":

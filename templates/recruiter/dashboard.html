@@ -7,9 +7,14 @@
         <span class="badge bg-success-subtle text-success mb-1">{{ company.name }} &bull; {{ company.location or 'Campus Partner' }}</span>
         <h2 class="fw-bold mb-0">Recruiter Dashboard</h2>
     </div>
-    <a href="{{ url_for('recruiter.opportunities') }}" class="btn btn-primary btn-sm px-3">
-        <i class="bi bi-plus-circle me-1"></i>Post New Job Drive
-    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('public.my_profile') }}" class="btn btn-outline-primary btn-sm px-3">
+            <i class="bi bi-person-circle me-1"></i>My Profile &amp; Photo
+        </a>
+        <a href="{{ url_for('recruiter.opportunities') }}" class="btn btn-primary btn-sm px-3">
+            <i class="bi bi-plus-circle me-1"></i>Post New Job Drive
+        </a>
+    </div>
 </div>
 
 <div class="row g-3 mb-4">

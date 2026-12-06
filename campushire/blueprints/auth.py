@@ -97,6 +97,10 @@ def register():
         email = request.form.get("email", "").strip().lower()
         roll_no = request.form.get("roll_no", "").strip().upper()
         branch = request.form.get("branch", "CSE").strip().upper()
+        if branch == "OTHER":
+            custom_branch = request.form.get("custom_branch", "").strip().upper()
+            if custom_branch:
+                branch = custom_branch[:20]
         grad_year_raw = request.form.get("graduation_year", "2026").strip()
         password = request.form.get("password", "")
         confirm_password = request.form.get("confirm_password", "")
@@ -379,3 +383,72 @@ def logout():
     logout_user()
     flash("You have been logged out.", "info")
     return redirect(url_for("public.index"))
+
+
+def _password_reset_serializer():
+    from itsdangerous import URLSafeTimedSerializer
+
+    return URLSafeTimedSerializer(current_app.config["SECRET_KEY"], salt="campushire-password-reset")
+
+
+@auth_bp.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    """Send a time-limited password reset link for any role (Student, Recruiter, Admin)."""
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        user = User.query.filter(func.lower(User.email) == email).first() if email else None
+        if user:
+            from campushire.services.email_notifier import send_email_async
+
+            token = _password_reset_serializer().dumps({"user_id": user.id, "email": user.email})
+            reset_url = url_for("auth.reset_password", token=token, _external=True)
+            body = (
+                f"Hi {user.full_name},\n\n"
+                "We received a request to reset your CampusHire password.\n"
+                f"Click the link below to set a new password (valid for 1 hour):\n{reset_url}\n\n"
+                "If you did not request this, you can safely ignore this email."
+            )
+            send_email_async(user.email, "CampusHire Password Reset Request", body)
+
+        flash("If an account with that email exists, a password reset link has been sent.", "info")
+        return redirect(url_for("auth.login_student"))
+
+    return render_template("auth/forgot_password.html")
+
+
+@auth_bp.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    """Verify signed reset token and update user password."""
+    from itsdangerous import BadSignature, SignatureExpired
+
+    try:
+        data = _password_reset_serializer().loads(token, max_age=3600)
+    except (SignatureExpired, BadSignature):
+        flash("This password reset link is invalid or has expired. Please request a new one.", "danger")
+        return redirect(url_for("auth.forgot_password"))
+
+    user = db.session.get(User, data.get("user_id"))
+    if not user:
+        flash("Account not found.", "danger")
+        return redirect(url_for("auth.forgot_password"))
+
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        confirm = request.form.get("confirm_password", "")
+        if len(password) < 6:
+            flash("Password must be at least 6 characters.", "danger")
+            return render_template("auth/reset_password.html", token=token)
+        if password != confirm:
+            flash("Passwords do not match.", "danger")
+            return render_template("auth/reset_password.html", token=token)
+
+        user.set_password(password)
+        db.session.commit()
+        flash("Password updated successfully! Please sign in with your new password.", "success")
+        if user.role == "admin":
+            return redirect(url_for("auth.login_admin"))
+        if user.role == "recruiter":
+            return redirect(url_for("auth.login_recruiter"))
+        return redirect(url_for("auth.login_student"))
+
+    return render_template("auth/reset_password.html", token=token)

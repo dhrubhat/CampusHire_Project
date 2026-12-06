@@ -77,7 +77,10 @@
                                readonly
                                onfocus="this.removeAttribute('readonly');"
                                required>
-                        <div class="form-text small">Use your registered password or Chrome/Google saved credentials.</div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <div class="form-text small m-0">Use your registered password or Chrome/Google saved credentials.</div>
+                            <a href="{{ url_for('auth.forgot_password') }}" class="small text-decoration-none text-nowrap ms-2">Forgot Password?</a>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
                         Sign In as {{ 'Placement Officer' if portal == 'admin' else portal|capitalize }}

@@ -111,7 +111,7 @@
                                 <span class="cp-notif-dot" id="notifDotCount">{{ ui_unread_count if ui_unread_count <= 9 else '9+' }}</span>
                             {% endif %}
                         </a>
-                        <div class="d-flex align-items-center gap-2 bg-white bg-opacity-10 rounded-pill py-1 px-2 text-white small cp-user-pill text-nowrap">
+                        <a href="{{ url_for('public.my_profile') }}" class="d-flex align-items-center gap-2 bg-white bg-opacity-10 rounded-pill py-1 px-2 text-white small cp-user-pill text-nowrap text-decoration-none" title="Edit My Profile & Photo">
                             {% if current_user.is_authenticated and current_user.profile_picture %}
                                 <img src="{{ url_for('public.get_avatar', user_id=current_user.id) }}" alt="Avatar" class="rounded-circle object-fit-cover" style="width: 28px; height: 28px;">
                             {% else %}
@@ -121,7 +121,7 @@
                             <span class="badge bg-primary-subtle text-primary rounded-pill px-2">
                                 {{ 'Officer' if ui_role == 'admin' else ui_role|capitalize }}
                             </span>
-                        </div>
+                        </a>
                         <form method="post" action="{{ url_for('auth.logout') }}" class="d-inline m-0">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-outline-danger text-white border-danger-subtle d-flex align-items-center gap-1 text-nowrap">

@@ -188,7 +188,7 @@ def upload_avatar():
                 pass
 
     flash("Profile picture updated successfully.", "success")
-    return redirect(request.referrer or url_for("public.index"))
+    return redirect(request.referrer or url_for("public.my_profile"))
 
 
 @public_bp.route("/avatars/<int:user_id>")
@@ -203,3 +203,42 @@ def get_avatar(user_id):
     if not os.path.isfile(file_path):
         abort(404)
     return send_from_directory(avatar_dir, user.profile_picture)
+
+
+@public_bp.route("/profile", methods=["GET"])
+@login_required
+def my_profile():
+    """Dedicated profile & photo management page for Admin, Recruiter, and Student."""
+    return render_template("profile.html")
+
+
+@public_bp.route("/profile/info", methods=["POST"])
+@login_required
+def update_my_info():
+    """Allow logged-in user to update their own display name."""
+    full_name = request.form.get("full_name", "").strip()
+    if not full_name or len(full_name) < 2:
+        flash("Please enter a valid full name.", "warning")
+        return redirect(request.referrer or url_for("public.my_profile"))
+    current_user.full_name = full_name[:120]
+    db.session.commit()
+    flash("Profile details updated successfully.", "success")
+    return redirect(request.referrer or url_for("public.my_profile"))
+
+
+@public_bp.route("/profile/avatar/delete", methods=["POST"])
+@login_required
+def delete_avatar():
+    """Allow logged-in user to remove their own profile picture."""
+    old_file = current_user.profile_picture
+    current_user.profile_picture = None
+    db.session.commit()
+    if old_file:
+        old_path = os.path.join(current_app.config["AVATAR_UPLOAD_FOLDER"], old_file)
+        if os.path.isfile(old_path):
+            try:
+                os.remove(old_path)
+            except OSError:
+                pass
+    flash("Profile picture removed.", "info")
+    return redirect(request.referrer or url_for("public.my_profile"))

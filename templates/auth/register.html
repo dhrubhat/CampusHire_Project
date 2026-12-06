@@ -34,28 +34,29 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-medium">Course / Branch</label>
-                            <select name="branch" class="form-select" required>
-                                <optgroup label="Technical &amp; Engineering">
+                            <select name="branch" id="branchSelect" class="form-select" required>
+                                <option value="" disabled selected>Select Course</option>
+                                <optgroup label="Bachelors">
                                     <option value="BTech">BTech</option>
-                                    <option value="MTech">MTech</option>
                                     <option value="BCA">BCA</option>
-                                    <option value="MCA">MCA</option>
-                                    <option value="CSE" selected>CSE</option>
+                                    <option value="CSE">CSE</option>
                                     <option value="IT">IT</option>
                                     <option value="ECE">ECE</option>
                                     <option value="EEE">EEE</option>
                                     <option value="MECH">MECH</option>
                                     <option value="CIVIL">CIVIL</option>
-                                </optgroup>
-                                <optgroup label="Commerce &amp; Management">
                                     <option value="BCom">BCom</option>
-                                    <option value="MCom">MCom</option>
                                     <option value="BBA">BBA</option>
-                                    <option value="MBA">MBA</option>
-                                </optgroup>
-                                <optgroup label="Sciences &amp; Other">
                                     <option value="BSc">BSc</option>
+                                </optgroup>
+                                <optgroup label="Masters">
+                                    <option value="MCA">MCA</option>
+                                    <option value="MTech">MTech</option>
+                                    <option value="MCom">MCom</option>
+                                    <option value="MBA">MBA</option>
                                     <option value="MSc">MSc</option>
+                                </optgroup>
+                                <optgroup label="Other">
                                     <option value="Other">Other</option>
                                 </optgroup>
                             </select>
@@ -63,6 +64,10 @@
                         <div class="col-md-4">
                             <label class="form-label fw-medium">Graduation Year</label>
                             <input type="number" name="graduation_year" class="form-control" value="2026" required>
+                        </div>
+                        <div class="col-12 d-none" id="customBranchWrapper">
+                            <label class="form-label fw-medium">Specify Course / Branch</label>
+                            <input type="text" name="custom_branch" id="customBranchInput" class="form-control" maxlength="20" placeholder="Enter your course or branch name">
                         </div>
                     </div>
                     <div class="row">
@@ -101,4 +106,20 @@
         </div>
     </div>
 </div>
+<script>
+    (function () {
+        const sel = document.getElementById("branchSelect");
+        const wrap = document.getElementById("customBranchWrapper");
+        const inp = document.getElementById("customBranchInput");
+        if (!sel || !wrap || !inp) return;
+        function toggleCustomBranch() {
+            const isOther = sel.value === "Other";
+            wrap.classList.toggle("d-none", !isOther);
+            inp.required = isOther;
+            if (!isOther) inp.value = "";
+        }
+        sel.addEventListener("change", toggleCustomBranch);
+        toggleCustomBranch();
+    })();
+</script>
 {% endblock %}
