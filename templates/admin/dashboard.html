@@ -403,7 +403,14 @@
                 {% for st in students %}
                 <tr>
                     <td class="fw-semibold text-primary">{{ st.roll_no }}</td>
-                    <td class="fw-medium">{{ st.user.full_name }}</td>
+                    <td class="fw-medium">
+                        <div class="d-flex align-items-center gap-2">
+                            {% if st.user.profile_picture %}
+                                <img src="{{ url_for('public.get_avatar', user_id=st.user.id) }}" alt="Photo" class="rounded-circle object-fit-cover" style="width: 30px; height: 30px;">
+                            {% endif %}
+                            <span>{{ st.user.full_name }}</span>
+                        </div>
+                    </td>
                     <td><span class="badge bg-secondary-subtle text-dark">{{ st.branch }}</span></td>
                     <td class="fw-bold">{{ '%.2f'|format(st.cgpa) }}</td>
                     <td>

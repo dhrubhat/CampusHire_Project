@@ -20,6 +20,7 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(120), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default="student")  # 'student', 'recruiter', 'admin'
+    profile_picture = db.Column(db.String(255), nullable=True)
     google_id = db.Column(db.String(120), unique=True, nullable=True)
     provisioned_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)

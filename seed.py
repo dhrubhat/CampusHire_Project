@@ -64,7 +64,7 @@ def seed_database():
 
         # 1. Placement-Cell Admin (Placement Officer)
         admin = User(
-            full_name="Dr. Meera Iyer",
+            full_name="Dr. Shrikant M.",
             email="tpo@campus.ac.in",
             role="admin",
         )
@@ -294,7 +294,7 @@ def seed_database():
                 target_company_id=target_comp.id,
                 resume_filename=resume_name,
                 resume_verification_status="Verified" if s["verified"] else "Pending",
-                resume_verified_by="Dr. Meera Iyer (Placement Cell)" if s["verified"] else None,
+                resume_verified_by="Dr. Shrikant M. (Placement Cell)" if s["verified"] else None,
                 ats_score=ats_rep["score"],
                 ats_status=ats_rep["status"],
                 ats_feedback=serialize_ats_report(ats_rep),

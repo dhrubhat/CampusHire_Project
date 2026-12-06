@@ -93,7 +93,12 @@
                 <tr>
                     <td class="fw-semibold">{{ a.student.roll_no }}</td>
                     <td>
-                        <div class="fw-medium">{{ a.student.user.full_name }}</div>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if a.student.user.profile_picture %}
+                                <img src="{{ url_for('public.get_avatar', user_id=a.student.user.id) }}" alt="Photo" class="rounded-circle object-fit-cover" style="width: 30px; height: 30px;">
+                            {% endif %}
+                            <div class="fw-medium">{{ a.student.user.full_name }}</div>
+                        </div>
                         {% set app_interviews = interviews_by_app.get(a.id, []) if interviews_by_app is defined else [] %}
                         {% for iv in app_interviews %}
                             <div class="small text-primary mt-1">

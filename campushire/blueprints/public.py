@@ -1,8 +1,11 @@
+import os
+import uuid
 from datetime import datetime, timezone
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, send_from_directory, url_for
 from flask_login import current_user, login_required
+from werkzeug.utils import secure_filename
 from campushire.extensions import db
-from campushire.models import Application, Company, Notification, Opportunity, StudentProfile
+from campushire.models import Application, Company, Notification, Opportunity, StudentProfile, User
 
 public_bp = Blueprint("public", __name__)
 
@@ -148,3 +151,55 @@ def realtime_status():
         })
 
     return jsonify(payload)
+
+
+@public_bp.route("/profile/avatar", methods=["POST"])
+@login_required
+def upload_avatar():
+    """Allow the logged-in user (Admin, Recruiter, or Student) to update their own profile picture."""
+    file = request.files.get("avatar")
+    if not file or not file.filename:
+        flash("Please choose an image file (.png, .jpg, .jpeg, .webp).", "warning")
+        return redirect(request.referrer or url_for("public.index"))
+
+    safe_name = secure_filename(file.filename)
+    ext = safe_name.rsplit(".", 1)[1].lower() if "." in safe_name else ""
+    allowed = current_app.config.get("ALLOWED_AVATAR_EXTENSIONS", {"png", "jpg", "jpeg", "webp"})
+    if ext not in allowed:
+        flash("Only PNG, JPG, JPEG, or WEBP images are allowed.", "danger")
+        return redirect(request.referrer or url_for("public.index"))
+
+    avatar_dir = current_app.config["AVATAR_UPLOAD_FOLDER"]
+    os.makedirs(avatar_dir, exist_ok=True)
+    stored_name = f"user_{current_user.id}_{uuid.uuid4().hex[:8]}_{safe_name}"
+    dest = os.path.join(avatar_dir, stored_name)
+    file.save(dest)
+
+    old_file = current_user.profile_picture
+    current_user.profile_picture = stored_name
+    db.session.commit()
+
+    if old_file and old_file != stored_name:
+        old_path = os.path.join(avatar_dir, old_file)
+        if os.path.isfile(old_path):
+            try:
+                os.remove(old_path)
+            except OSError:
+                pass
+
+    flash("Profile picture updated successfully.", "success")
+    return redirect(request.referrer or url_for("public.index"))
+
+
+@public_bp.route("/avatars/<int:user_id>")
+@login_required
+def get_avatar(user_id):
+    """Serve a user's uploaded profile picture (read-only for other authenticated users)."""
+    user = db.session.get(User, user_id)
+    if not user or not user.profile_picture:
+        abort(404)
+    avatar_dir = current_app.config["AVATAR_UPLOAD_FOLDER"]
+    file_path = os.path.join(avatar_dir, user.profile_picture)
+    if not os.path.isfile(file_path):
+        abort(404)
+    return send_from_directory(avatar_dir, user.profile_picture)

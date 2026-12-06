@@ -18,8 +18,10 @@ class PlacementPortalTestCase(unittest.TestCase):
             TESTING=True,
             WTF_CSRF_ENABLED=False,
             UPLOAD_FOLDER=os.path.join(self.tmp_dir.name, "resumes"),
+            AVATAR_UPLOAD_FOLDER=os.path.join(self.tmp_dir.name, "avatars"),
         )
         os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+        os.makedirs(app.config["AVATAR_UPLOAD_FOLDER"], exist_ok=True)
         self.client = app.test_client()
 
         with app.app_context():
@@ -873,6 +875,30 @@ class PlacementPortalTestCase(unittest.TestCase):
             updated = db.session.get(Application, app_id)
             self.assertEqual(updated.difficulty_rating, 4)
             self.assertEqual(updated.interview_feedback, "Asked DSA and SQL joins.")
+
+    def test_profile_picture_upload_and_readonly_view(self):
+        """Verify logged-in user can upload their own avatar and Admin/Recruiter can view it read-only."""
+        self.client.post("/login/student", data={"email": "priya@gmail.com", "password": "Student@123"})
+        up_res = self.client.post(
+            "/profile/avatar",
+            data={"avatar": (io.BytesIO(b"\x89PNG\r\n\x1a\n"), "priya.png")},
+            content_type="multipart/form-data",
+            follow_redirects=True,
+        )
+        self.assertEqual(up_res.status_code, 200)
+        self.assertIn(b"Profile picture updated successfully.", up_res.data)
+        self.client.post("/logout")
+
+        with app.app_context():
+            priya_user = User.query.filter_by(email="priya@gmail.com").first()
+            self.assertIsNotNone(priya_user.profile_picture)
+            priya_uid = priya_user.id
+
+        # Admin can view Priya's avatar read-only
+        self.client.post("/login/admin", data={"email": "tpo@campus.ac.in", "password": "Admin@123"})
+        av_res = self.client.get(f"/avatars/{priya_uid}")
+        self.assertEqual(av_res.status_code, 200)
+        av_res.close()
 
 
 if __name__ == "__main__":

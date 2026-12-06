@@ -24,8 +24,10 @@ class Config:
     SQLALCHEMY_DATABASE_URI = resolve_database_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     UPLOAD_FOLDER = os.path.join(INSTANCE_DIR, "uploads", "resumes")
+    AVATAR_UPLOAD_FOLDER = os.path.join(INSTANCE_DIR, "uploads", "avatars")
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_CONTENT_LENGTH_MB", "2")) * 1024 * 1024
     ALLOWED_RESUME_EXTENSIONS = {"pdf", "docx"}
+    ALLOWED_AVATAR_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
 
     # Session Management & Security
     SESSION_COOKIE_HTTPONLY = True
