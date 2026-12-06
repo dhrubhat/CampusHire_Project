@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Recruiter Registration | CampusHire{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-2">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h4 class="mb-0 fw-bold"><i class="bi bi-building me-2 text-success"></i>Recruiter Registration</h4>
+                        <div class="small text-muted">Post campus drives and manage shortlists</div>
+                    </div>
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-outline-primary">Student? Register here</a>
+                </div>
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">Full Name</label>
+                            <input type="text" name="full_name" class="form-control" required>
+                            <div class="form-text">e.g. Ananya Rao</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">Designation</label>
+                            <input type="text" name="designation" class="form-control" required>
+                            <div class="form-text">e.g. Technical Recruiter</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Work Email</label>
+                        <input type="email" name="email" class="form-control" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label fw-medium">Company Name</label>
+                            <select name="company_select" id="recruiterCompanySelect" class="form-select" onchange="document.getElementById('recruiterOtherCompanyWrap').style.display = this.value === '__other__' ? 'block' : 'none';">
+                                {% for c in companies %}
+                                    <option value="{{ c.name }}">{{ c.name }}</option>
+                                {% endfor %}
+                                <option value="__other__">Other (Add New Company)...</option>
+                            </select>
+                            <div id="recruiterOtherCompanyWrap" class="mt-2" style="display: {{ 'block' if not companies else 'none' }};">
+                                <input type="text" name="company_name" class="form-control" placeholder="Enter new company name">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Industry</label>
+                            <input type="text" name="industry" class="form-control">
+                            <div class="form-text">e.g. FinTech</div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-medium">Location</label>
+                            <input type="text" name="location" class="form-control">
+                            <div class="form-text">e.g. Bengaluru</div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-medium">Password (min 6 chars)</label>
+                            <input type="password" name="password" class="form-control" minlength="6" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-medium">Confirm Password</label>
+                            <input type="password" name="confirm_password" class="form-control" minlength="6" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 py-2 fw-semibold">Create Recruiter Account</button>
+                </form>
+                <div class="text-center mt-3 small">
+                    Already registered? <a href="{{ url_for('auth.login_recruiter') }}">Sign in to Recruiter Portal</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

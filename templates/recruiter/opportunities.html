@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}My Job Drives | CampusHire{% endblock %}
+
+{% block content %}
+<h2 class="fw-bold mb-4">Manage Drives &mdash; {{ company.name }}</h2>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-megaphone me-2 text-primary"></i>Post New Job / Internship</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label">Role Title</label>
+                        <input type="text" name="title" class="form-control" required>
+                        <div class="form-text">e.g. Backend Engineer Intern</div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label">Drive Type</label>
+                            <select name="drive_type" class="form-select">
+                                <option value="Internship">Internship</option>
+                                <option value="Placement">Placement</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">Offer-Cap Tier</label>
+                            <select name="drive_tier" class="form-select">
+                                <option value="">Auto (from CTC)</option>
+                                <option value="Regular">Regular (&lt; 10 LPA)</option>
+                                <option value="Dream">Dream (10–14.9 LPA)</option>
+                                <option value="Super-Dream">Super-Dream (&ge; 15 LPA)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">CTC / Stipend</label>
+                        <input type="text" name="ctc_or_stipend" class="form-control" required>
+                        <div class="form-text">e.g. 40,000 / month or 12.0 LPA</div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label">Min CGPA</label>
+                            <input type="number" step="0.1" min="0" max="10" name="min_cgpa" class="form-control" value="7.0" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label">Max Backlogs</label>
+                            <input type="number" min="0" name="max_backlogs" class="form-control" value="0" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label">Grad Year</label>
+                            <input type="number" name="eligible_grad_year" class="form-control" value="2026" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Eligible Courses / Branches</label>
+                        <input type="text" name="eligible_branches" class="form-control" value="BTech, MTech, BCA, MCA, CSE, IT, ECE" required>
+                        <div class="form-text">Comma-separated course/branch codes (e.g. <code>BTech, MCA, BCom</code>), or <code>ALL</code></div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Application Deadline</label>
+                        <input type="date" name="deadline" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Job Description</label>
+                        <textarea name="description" rows="3" class="form-control"></textarea>
+                        <div class="form-text">Describe role responsibilities and requirements</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Publish Drive</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Active &amp; Past Drives</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Role &amp; Package</th>
+                            <th>Criteria</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for opp in opportunities %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ opp.title }}</div>
+                                <div class="small text-muted">{{ opp.drive_type }} &bull; {{ opp.ctc_or_stipend }}</div>
+                            </td>
+                            <td class="small">
+                                CGPA &ge; {{ opp.min_cgpa }}<br>
+                                Backlogs &le; {{ opp.max_backlogs }}<br>
+                                {{ opp.eligible_branches }}
+                            </td>
+                            <td>
+                                <span class="badge {{ 'bg-success' if opp.is_open else 'bg-secondary' }}">
+                                    {{ 'Open' if opp.is_open else 'Closed' }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <a href="{{ url_for('recruiter.applicants', opp_id=opp.id) }}" class="btn btn-sm btn-outline-primary">Applicants</a>
+                                    <a href="{{ url_for('recruiter.edit_opportunity', opp_id=opp.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                    <form method="post" action="{{ url_for('recruiter.toggle_opportunity', opp_id=opp.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm {{ 'btn-outline-danger' if opp.is_open else 'btn-outline-success' }}">
+                                            {{ 'Close' if opp.is_open else 'Reopen' }}
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">No drives posted yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

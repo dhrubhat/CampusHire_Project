@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Student Registration | CampusHire{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-2">
+    <div class="col-md-7 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h4 class="mb-0 fw-bold"><i class="bi bi-mortarboard me-2 text-primary"></i>Student Registration</h4>
+                        <div class="small text-muted">Create your student placement profile</div>
+                    </div>
+                    <a href="{{ url_for('auth.register_recruiter') }}" class="btn btn-sm btn-outline-success">Recruiter? Register here</a>
+                </div>
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Full Name</label>
+                        <input type="text" name="full_name" class="form-control" required>
+                        <div class="form-text">e.g. Aarav Sharma</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Student Email ID</label>
+                        <input type="email" name="email" class="form-control"
+                               pattern="^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.(com|ac\.in)$"
+                               title="Email must end with .com, .ac.in, or collegename.ac.in" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Roll Number</label>
+                            <input type="text" name="roll_no" class="form-control" required>
+                            <div class="form-text">e.g. 22CS099</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Course / Branch</label>
+                            <select name="branch" class="form-select" required>
+                                <optgroup label="Technical &amp; Engineering">
+                                    <option value="BTech">BTech</option>
+                                    <option value="MTech">MTech</option>
+                                    <option value="BCA">BCA</option>
+                                    <option value="MCA">MCA</option>
+                                    <option value="CSE" selected>CSE</option>
+                                    <option value="IT">IT</option>
+                                    <option value="ECE">ECE</option>
+                                    <option value="EEE">EEE</option>
+                                    <option value="MECH">MECH</option>
+                                    <option value="CIVIL">CIVIL</option>
+                                </optgroup>
+                                <optgroup label="Commerce &amp; Management">
+                                    <option value="BCom">BCom</option>
+                                    <option value="MCom">MCom</option>
+                                    <option value="BBA">BBA</option>
+                                    <option value="MBA">MBA</option>
+                                </optgroup>
+                                <optgroup label="Sciences &amp; Other">
+                                    <option value="BSc">BSc</option>
+                                    <option value="MSc">MSc</option>
+                                    <option value="Other">Other</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Graduation Year</label>
+                            <input type="number" name="graduation_year" class="form-control" value="2026" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-medium">Password (min 6 chars)</label>
+                            <input type="password" name="password" class="form-control" minlength="6" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-medium">Confirm Password</label>
+                            <input type="password" name="confirm_password" class="form-control" minlength="6" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Create Student Account</button>
+                </form>
+
+                <div class="d-flex align-items-center my-3">
+                    <hr class="flex-grow-1">
+                    <span class="px-2 small text-muted text-uppercase">or</span>
+                    <hr class="flex-grow-1">
+                </div>
+
+                <a href="{{ url_for('auth.google_login', portal='student') }}" class="btn btn-outline-dark w-100 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 48 48">
+                        <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+                        <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+                        <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+                        <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+                    </svg>
+                    Register with Google
+                </a>
+
+                <div class="text-center mt-3 small">
+                    Already registered? <a href="{{ url_for('auth.login_student') }}">Sign in to Student Portal</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

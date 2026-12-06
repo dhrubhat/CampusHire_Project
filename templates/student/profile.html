@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}Student Profile & Resume | CampusHire{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left Column: Academic Profile & Resume -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <h4 class="mb-0 fw-bold"><i class="bi bi-person-badge me-2 text-primary"></i>Academic Profile &amp; Resume</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">Full Name</label>
+                            <input type="text" class="form-control" value="{{ profile.user.full_name }}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">Roll Number</label>
+                            <input type="text" name="roll_no" class="form-control" value="{{ profile.roll_no }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Course / Branch</label>
+                            <select name="branch" class="form-select" required>
+                                <optgroup label="Technical &amp; Engineering">
+                                    {% for b in ['BTech', 'MTech', 'BCA', 'MCA', 'CSE', 'IT', 'ECE', 'EEE', 'MECH', 'CIVIL'] %}
+                                        <option value="{{ b }}" {{ 'selected' if profile.branch == b else '' }}>{{ b }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                                <optgroup label="Commerce &amp; Management">
+                                    {% for b in ['BCom', 'MCom', 'BBA', 'MBA'] %}
+                                        <option value="{{ b }}" {{ 'selected' if profile.branch == b else '' }}>{{ b }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                                <optgroup label="Sciences &amp; Other">
+                                    {% for b in ['BSc', 'MSc', 'BDes', 'Other'] %}
+                                        <option value="{{ b }}" {{ 'selected' if profile.branch == b else '' }}>{{ b }}</option>
+                                    {% endfor %}
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Current CGPA (0–10)</label>
+                            <input type="number" step="0.01" min="0" max="10" name="cgpa" class="form-control" value="{{ profile.cgpa }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Graduation Year</label>
+                            <input type="number" name="graduation_year" class="form-control" value="{{ profile.graduation_year }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-medium">Active Backlogs</label>
+                            <input type="number" min="0" name="active_backlogs" class="form-control" value="{{ profile.active_backlogs }}" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-medium">Key Skills (comma-separated)</label>
+                            <input type="text" name="skills" class="form-control" value="{{ profile.skills or '' }}">
+                            <div class="form-text">e.g. Python, SQL, Flask, Machine Learning</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium">Target / Preferred Listed Company</label>
+                            <select name="target_company_id" class="form-select">
+                                <option value="">-- Select a Listed Company --</option>
+                                {% for c in companies %}
+                                    <option value="{{ c.id }}" {{ 'selected' if profile.target_company_id == c.id else '' }}>
+                                        {{ c.name }}{% if c.industry %} ({{ c.industry }}){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">Used by the ATS Checker and Recruiters to align your resume with target drives.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-medium">Upload Resume (<code>.pdf</code> or <code>.docx</code> only, max 2 MB)</label>
+                            <input type="file" name="resume" class="form-control" accept=".pdf,.docx">
+                            {% if profile.resume_filename %}
+                                {% set v_stat = profile.resume_verification_status or 'Pending' %}
+                                <div class="form-text text-success mt-1 d-flex flex-wrap align-items-center gap-2">
+                                    <span>
+                                        <i class="bi bi-file-earmark-check me-1"></i>Current Resume:
+                                        <a href="{{ url_for('student.download_resume', student_id=profile.id) }}" class="fw-semibold">
+                                            {{ profile.resume_filename }}
+                                        </a>
+                                    </span>
+                                    <span class="badge {{ 'bg-success' if v_stat == 'Verified' else ('bg-danger' if v_stat == 'Needs Revision' else 'bg-warning text-dark') }}">
+                                        Status: {{ v_stat }}
+                                    </span>
+                                </div>
+                                {% if profile.resume_verified_by %}
+                                    <div class="small text-muted mt-1">
+                                        Reviewed by <strong>{{ profile.resume_verified_by }}</strong>
+                                        {% if profile.resume_verified_notes %} &mdash; {{ profile.resume_verified_notes }}{% endif %}
+                                    </div>
+                                {% endif %}
+                            {% else %}
+                                <div class="form-text text-warning mt-1">
+                                    <i class="bi bi-exclamation-triangle me-1"></i>No resume uploaded yet. Upload one to become eligible for drives.
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-end">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-save me-1"></i>Save Profile &amp; Resume
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Placement Readiness Scorecard -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-speedometer2 me-2 text-primary"></i>Placement Readiness Scorecard</h5>
+                {% if readiness %}
+                    <span class="badge {{ readiness.badge_class }} px-3 py-2">{{ readiness.grade_label }}</span>
+                {% endif %}
+            </div>
+            <div class="card-body p-4">
+                {% if readiness %}
+                <div class="bg-light rounded-4 p-3 mb-4 border">
+                    <div class="d-flex justify-content-between align-items-end mb-2">
+                        <div>
+                            <div class="text-muted small fw-medium">Overall Readiness Index</div>
+                            <div class="display-6 fw-bold text-dark mb-0">{{ readiness.total_score }}<span class="fs-5 text-muted">/100</span></div>
+                        </div>
+                        <div class="text-end small text-muted">
+                            {{ readiness.skill_count }} verified skill(s)
+                        </div>
+                    </div>
+                    <div class="progress" style="height: 12px;">
+                        <div class="progress-bar {{ 'bg-success' if readiness.total_score >= 80 else ('bg-primary' if readiness.total_score >= 60 else 'bg-warning') }}"
+                             role="progressbar"
+                             style="width: {{ readiness.total_score }}%;"
+                             aria-valuenow="{{ readiness.total_score }}" aria-valuemin="0" aria-valuemax="100">
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold small text-uppercase text-muted mb-3">5-Pillar Breakdown</h6>
+                <div class="d-flex flex-column gap-3 mb-4">
+                    {% for item in readiness.breakdown %}
+                    <div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold text-dark">{{ item.label }}</span>
+                            <span class="text-muted">{{ item.score }} / {{ item.max }} pts &bull; {{ item.detail }}</span>
+                        </div>
+                        <div class="progress" style="height: 7px;">
+                            <div class="progress-bar {{ item.color }}" style="width: {{ item.pct }}%;"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="border-top pt-3">
+                    <h6 class="fw-bold small text-uppercase text-muted mb-2">
+                        <i class="bi bi-lightbulb text-warning me-1"></i>Actionable Recommendations
+                    </h6>
+                    <ul class="list-unstyled mb-0 small d-flex flex-column gap-2">
+                        {% for rec in readiness.recommendations %}
+                        <li class="d-flex align-items-start gap-2 bg-light p-2 rounded-3">
+                            <i class="bi bi-arrow-right-circle-fill text-primary mt-1 flex-shrink-0"></i>
+                            <span>{{ rec }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ATS Resume Workflow Scorecard -->
+<div class="card border-0 shadow-sm mt-4">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-file-earmark-medical me-2 text-success"></i>ATS Resume Friendliness Report</h5>
+        {% set ats_st = profile.ats_status or 'Not Checked' %}
+        <span class="badge {{ 'bg-success' if ats_st == 'ATS Friendly' else ('bg-warning text-dark' if ats_st == 'Needs Improvement' else ('bg-danger' if ats_st == 'ATS Rejected' else 'bg-secondary')) }} px-3 py-2" data-realtime-field="ats_status">
+            {{ ats_st }} ({{ profile.ats_score or 0 }}/100)
+        </span>
+    </div>
+    <div class="card-body p-4">
+        {% if ats_report %}
+            <div class="row g-3 align-items-center mb-3">
+                <div class="col-md-4">
+                    <div class="bg-light rounded-4 p-3 border text-center">
+                        <div class="small text-muted fw-medium">ATS Compatibility Score</div>
+                        <div class="display-6 fw-bold text-dark" data-realtime-field="ats_score">{{ ats_report.score }}<span class="fs-5 text-muted">/100</span></div>
+                        <div class="progress mt-2" style="height: 8px;">
+                            <div class="progress-bar {{ 'bg-success' if ats_report.score >= 70 else ('bg-warning' if ats_report.score >= 45 else 'bg-danger') }}" style="width: {{ ats_report.score }}%;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="small text-muted mb-2">{{ ats_report.summary }}</div>
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        {% for sec in ats_report.detected_sections %}
+                            <span class="badge bg-primary-subtle text-primary border">{{ sec }}</span>
+                        {% endfor %}
+                    </div>
+                    {% if ats_report.matched_keywords %}
+                    <div class="small">
+                        <strong>Matched Keywords:</strong>
+                        {% for kw in ats_report.matched_keywords %}
+                            <span class="badge bg-success-subtle text-success border">{{ kw }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <h6 class="small fw-bold text-success text-uppercase">Passed ATS Checks</h6>
+                    <ul class="small mb-0 ps-3">
+                        {% for chk in ats_report.passed_checks %}
+                            <li>{{ chk }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6 class="small fw-bold text-warning-emphasis text-uppercase">Recommendations</h6>
+                    {% if ats_report.warnings %}
+                    <ul class="small mb-0 ps-3">
+                        {% for w in ats_report.warnings %}
+                            <li>{{ w }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <div class="small text-success"><i class="bi bi-check-circle me-1"></i>No formatting or section issues detected.</div>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <div class="text-muted small">
+                Upload a <code>.pdf</code> or <code>.docx</code> resume above and click <strong>Save Profile &amp; Resume</strong> to run the real-time ATS Resume Check visible to Recruiters and Placement Officers.
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Recruiter Dashboard | CampusHire{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <span class="badge bg-success-subtle text-success mb-1">{{ company.name }} &bull; {{ company.location or 'Campus Partner' }}</span>
+        <h2 class="fw-bold mb-0">Recruiter Dashboard</h2>
+    </div>
+    <a href="{{ url_for('recruiter.opportunities') }}" class="btn btn-primary btn-sm px-3">
+        <i class="bi bi-plus-circle me-1"></i>Post New Job Drive
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card kpi-card">
+            <div class="card-body">
+                <div class="text-muted small">Company Drives</div>
+                <div class="fs-2 fw-bold">{{ kpis.total_drives }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card kpi-info">
+            <div class="card-body">
+                <div class="text-muted small">Open Drives</div>
+                <div class="fs-2 fw-bold">{{ kpis.open_drives }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card kpi-warning">
+            <div class="card-body">
+                <div class="text-muted small">Total Applicants</div>
+                <div class="fs-2 fw-bold">{{ kpis.total_applications }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card kpi-success">
+            <div class="card-body">
+                <div class="text-muted small">Selected Candidates</div>
+                <div class="fs-2 fw-bold text-success">{{ kpis.selected }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if recent_notifications %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-bell-fill text-primary me-2"></i>Recent Notifications</h5>
+        <a href="{{ url_for('public.notifications') }}" class="btn btn-sm btn-outline-primary">Open Notification Center</a>
+    </div>
+    <div class="card-body d-flex flex-column gap-2">
+        {% for n in recent_notifications %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 rounded-4 border {{ 'bg-white' if n.is_read else 'bg-light border-primary-subtle' }}">
+            <div>
+                <div class="fw-bold text-dark">
+                    {{ n.title }}
+                    {% if not n.is_read %}<span class="badge bg-danger ms-1">New</span>{% endif %}
+                </div>
+                <div class="small text-muted">{{ n.message }}</div>
+            </div>
+            {% if n.action_url %}
+            <form method="post" action="{{ url_for('public.mark_notification_read', notif_id=n.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="go" value="1">
+                <button type="submit" class="btn btn-sm btn-primary">Review Applicant</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if recent_applications %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-file-earmark-check text-success me-2"></i>Applicant Resume Verification &amp; Quick Status</h5>
+        <span class="small text-muted">Verify resumes and update selection stage</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Student &amp; Drive</th>
+                    <th>CGPA / Branch</th>
+                    <th>Resume &amp; Verification</th>
+                    <th>Decision / Stage</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in recent_applications %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ a.student.user.full_name }} ({{ a.student.roll_no }})</div>
+                        <div class="small text-muted">{{ a.opportunity.title }}</div>
+                    </td>
+                    <td class="small">{{ '%.2f'|format(a.student.cgpa) }} &bull; {{ a.student.branch }}</td>
+                    <td>
+                        {% if a.student.resume_filename %}
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                <a href="{{ url_for('student.download_resume', student_id=a.student.id) }}" class="btn btn-sm btn-outline-secondary py-0 px-2">
+                                    <i class="bi bi-download me-1"></i>Resume
+                                </a>
+                                {% set v_stat = a.student.resume_verification_status or 'Pending' %}
+                                <span class="badge {{ 'bg-success' if v_stat == 'Verified' else ('bg-danger' if v_stat == 'Needs Revision' else 'bg-warning text-dark') }}">{{ v_stat }}</span>
+                                {% set ats_st = a.student.ats_status or 'Not Checked' %}
+                                <span class="badge {{ 'bg-success-subtle text-success border' if ats_st == 'ATS Friendly' else ('bg-warning-subtle text-warning-emphasis border' if ats_st == 'Needs Improvement' else 'bg-secondary-subtle text-secondary border') }}">
+                                    ATS: {{ a.student.ats_score or 0 }}% ({{ ats_st }})
+                                </span>
+                                <form method="post" action="{{ url_for('recruiter.verify_resume', student_id=a.student.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="verification_status" value="Verified">
+                                    <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2">Verify</button>
+                                </form>
+                            </div>
+                        {% else %}
+                            <span class="badge bg-warning text-dark">Resume Not Inserted</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="post" action="{{ url_for('recruiter.update_status', app_id=a.id) }}" class="d-flex gap-2 align-items-center">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="return_to" value="dashboard">
+                            <select name="status" class="form-select form-select-sm" style="width: 155px;">
+                                {% for st in allowed_statuses %}
+                                    <option value="{{ st }}" {{ 'selected' if a.status == st else '' }}>{{ st }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary">Update</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold">Your Posted Drives</h5>
+        <a href="{{ url_for('recruiter.opportunities') }}" class="btn btn-sm btn-outline-primary">Manage Drives</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Role</th>
+                    <th>Type</th>
+                    <th>Package</th>
+                    <th>Min CGPA</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for opp in opportunities %}
+                <tr>
+                    <td class="fw-semibold">{{ opp.title }}</td>
+                    <td>{{ opp.drive_type }}</td>
+                    <td>{{ opp.ctc_or_stipend }}</td>
+                    <td>{{ opp.min_cgpa }}</td>
+                    <td>{{ opp.deadline.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        <span class="badge {{ 'bg-success' if opp.is_open else 'bg-secondary' }}">
+                            {{ 'Open' if opp.is_open else 'Closed' }}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('recruiter.applicants', opp_id=opp.id) }}" class="btn btn-sm btn-outline-primary">
+                            Review Applicants
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">No drives posted for {{ company.name }} yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

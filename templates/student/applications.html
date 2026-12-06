@@ -1,0 +1,270 @@
+{% extends "base.html" %}
+{% block title %}My Placement Pipeline | CampusHire{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">My Placement Pipeline &amp; Schedule</h2>
+        <p class="text-muted mb-0">Visual stage tracker, interview schedule guard, and application remarks.</p>
+    </div>
+    <a href="{{ url_for('student.opportunities') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-compass me-1"></i>Browse More Drives
+    </a>
+</div>
+
+{% if status_summary is defined %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card kpi-cyan h-100">
+            <div class="card-body p-2">
+                <div class="text-muted small fw-medium">In Process</div>
+                <div class="fs-2 fw-bold text-primary">{{ status_summary.in_process }}</div>
+                <div class="small text-muted">Applied / Interviewing</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card kpi-amber h-100">
+            <div class="card-body p-2">
+                <div class="text-muted small fw-medium">Shortlisted</div>
+                <div class="fs-2 fw-bold text-info">{{ status_summary.shortlisted }}</div>
+                <div class="small text-muted">Next rounds active</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card kpi-emerald h-100">
+            <div class="card-body p-2">
+                <div class="text-muted small fw-medium">Selected</div>
+                <div class="fs-2 fw-bold text-success">{{ status_summary.selected }}</div>
+                <div class="small text-success fw-medium">Confirmed Offers</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card h-100">
+            <div class="card-body p-2">
+                <div class="text-muted small fw-medium">Rejected</div>
+                <div class="fs-2 fw-bold text-danger">{{ status_summary.rejected }}</div>
+                <div class="small text-muted">Not progressed</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if recent_notifications %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-bell-fill text-primary me-2"></i>Recent Updates from Companies &amp; Placement Cell</h5>
+        <a href="{{ url_for('public.notifications') }}" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    <div class="card-body d-flex flex-column gap-2">
+        {% for n in recent_notifications %}
+        <div class="p-3 rounded-4 border {{ 'bg-white' if n.is_read else 'bg-light border-primary-subtle' }} d-flex justify-content-between align-items-center gap-2">
+            <div>
+                <div class="fw-bold text-dark">{{ n.title }} {% if not n.is_read %}<span class="badge bg-danger ms-1">New</span>{% endif %}</div>
+                <div class="small text-muted">{{ n.message }}</div>
+            </div>
+            <span class="text-muted small">{{ n.created_at.strftime('%b %d') }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Clash Warnings Banner (Interview Clash Detector) -->
+{% if clash_warnings %}
+<div class="alert alert-danger border-danger shadow-sm mb-4">
+    <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-2"></i>Interview Schedule Clash Detected!</div>
+    <ul class="mb-0 small">
+        {% for warn in clash_warnings %}
+            <li>{{ warn }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<!-- Upcoming Interview Schedule Card -->
+{% if schedules %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-calendar-check me-2 text-primary"></i>Upcoming Interview Schedule</h5>
+        <span class="badge {{ 'bg-danger' if clashing_ids else 'bg-success-subtle text-success' }}">
+            {{ 'Clash Alert Active' if clashing_ids else 'No Time Clashes Detected' }}
+        </span>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for s in schedules %}
+            {% set has_clash = s.id in clashing_ids %}
+            <div class="col-md-6 col-lg-4">
+                <div class="p-3 rounded-3 border h-100 {{ 'border-danger bg-danger-subtle' if has_clash else 'bg-light' }}">
+                    <div class="d-flex justify-content-between align-items-start mb-1">
+                        <span class="fw-bold text-dark">{{ s.application.opportunity.company.name }}</span>
+                        <span class="badge {{ 'bg-danger' if has_clash else 'bg-primary' }}">
+                            {{ 'Clash!' if has_clash else s.round_name }}
+                        </span>
+                    </div>
+                    <div class="small text-muted mb-2">{{ s.application.opportunity.title }}</div>
+                    <div class="small">
+                        <div><i class="bi bi-calendar3 me-1"></i>{{ s.start_time.strftime('%Y-%m-%d') }}</div>
+                        <div><i class="bi bi-clock me-1"></i>{{ s.start_time.strftime('%H:%M') }} &ndash; {{ s.end_time.strftime('%H:%M') }}</div>
+                        <div><i class="bi bi-geo-alt me-1"></i>{{ s.venue }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Visual Placement Pipeline (Kanban Board) -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-kanban me-2 text-primary"></i>Visual Placement Pipeline</h5>
+        <span class="text-muted small">{{ applications|length }} total application(s)</span>
+    </div>
+    <div class="card-body bg-light">
+        <div class="row g-3">
+            {% for col in pipeline_columns %}
+            <div class="col-md-6 col-xl">
+                <div class="bg-white rounded-3 border p-3 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                        <span class="fw-bold small text-uppercase">{{ col.label }}</span>
+                        <span class="badge {{ col.badge }} rounded-pill">{{ col.apps|length }}</span>
+                    </div>
+                    <div class="d-flex flex-column gap-2">
+                        {% for item in col.apps %}
+                        <div class="p-2 rounded-3 border bg-light">
+                            <div class="fw-semibold small text-dark">{{ item.opportunity.company.name }}</div>
+                            <div class="small text-muted">{{ item.opportunity.title }}</div>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <span class="badge bg-white text-dark border" style="font-size: 0.7rem;">
+                                    {{ item.opportunity.ctc_or_stipend }}
+                                </span>
+                                <span class="text-muted" style="font-size: 0.7rem;">
+                                    {{ (item.updated_at or item.applied_at).strftime('%b %d') }}
+                                </span>
+                            </div>
+                            {% if item.remarks %}
+                                <div class="mt-1 pt-1 border-top text-muted" style="font-size: 0.72rem;">
+                                    {{ item.remarks }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% else %}
+                        <div class="text-center py-3 text-muted small">No drives in this stage</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Application Table -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-table me-2 text-primary"></i>Application History &amp; Remarks</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Company</th>
+                    <th>Role</th>
+                    <th>Type &amp; Tier</th>
+                    <th>Package</th>
+                    <th>Applied On</th>
+                    <th>Stage</th>
+                    <th>Placement Officer / Recruiter Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for app in applications %}
+                <tr>
+                    <td class="fw-semibold">{{ app.opportunity.company.name }}</td>
+                    <td>{{ app.opportunity.title }}</td>
+                    <td>
+                        <span class="badge {{ 'bg-info text-dark' if app.opportunity.drive_type == 'Internship' else 'bg-primary' }}">
+                            {{ app.opportunity.drive_type }}
+                        </span>
+                        {% if app.opportunity.drive_type == 'Placement' %}
+                            <span class="badge bg-light text-dark border">{{ app.opportunity.drive_tier }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ app.opportunity.ctc_or_stipend }}</td>
+                    <td>{{ app.applied_at.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        {% set status_colors = {
+                            'Applied': 'bg-secondary',
+                            'Shortlisted': 'bg-info text-dark',
+                            'Interview Scheduled': 'bg-warning text-dark',
+                            'Selected': 'bg-success',
+                            'Rejected': 'bg-danger'
+                        } %}
+                        {% set process_label = 'Selected' if app.status == 'Selected' else ('Rejected' if app.status == 'Rejected' else ('Shortlisted' if app.status == 'Shortlisted' else 'In Process')) %}
+                        <div class="mb-1">
+                            <span class="badge {{ status_colors.get(app.status, 'bg-secondary') }}">{{ app.status }}</span>
+                            <span class="small text-muted ms-1">({{ process_label }})</span>
+                        </div>
+                        <div class="cp-step-track" aria-label="Application Progress">
+                            {% if app.status == 'Rejected' %}
+                                <span class="cp-step-node rejected"></span>
+                                <span class="cp-step-node rejected"></span>
+                                <span class="cp-step-node"></span>
+                                <span class="cp-step-node"></span>
+                            {% elif app.status == 'Selected' %}
+                                <span class="cp-step-node selected"></span>
+                                <span class="cp-step-node selected"></span>
+                                <span class="cp-step-node selected"></span>
+                                <span class="cp-step-node selected"></span>
+                            {% elif app.status == 'Interview Scheduled' %}
+                                <span class="cp-step-node done"></span>
+                                <span class="cp-step-node done"></span>
+                                <span class="cp-step-node done"></span>
+                                <span class="cp-step-node"></span>
+                            {% elif app.status == 'Shortlisted' %}
+                                <span class="cp-step-node done"></span>
+                                <span class="cp-step-node done"></span>
+                                <span class="cp-step-node"></span>
+                                <span class="cp-step-node"></span>
+                            {% else %}
+                                <span class="cp-step-node done"></span>
+                                <span class="cp-step-node"></span>
+                                <span class="cp-step-node"></span>
+                                <span class="cp-step-node"></span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td class="text-muted small">
+                        <div>{{ app.remarks or '—' }}</div>
+                        {% if app.status in ['Interview Scheduled', 'Selected'] %}
+                        <form method="post" action="{{ url_for('student.submit_interview_feedback', app_id=app.id) }}" class="mt-2 p-2 rounded border bg-light-subtle">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="d-flex gap-1 align-items-center mb-1">
+                                <select name="difficulty_rating" class="form-select form-select-sm" style="max-width: 110px;">
+                                    {% for r in range(1, 6) %}
+                                    <option value="{{ r }}" {{ 'selected' if app.difficulty_rating == r else '' }}>Rating: {{ r }}/5</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2">Save Feedback</button>
+                            </div>
+                            <input type="text" name="interview_feedback" class="form-control form-control-sm" value="{{ app.interview_feedback or '' }}" placeholder="Share interview experience...">
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-4 text-muted">You haven't applied to any drives yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Notifications | CampusHire{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1"><i class="bi bi-bell-fill text-primary me-2"></i>Notification Center</h2>
+        <p class="text-muted mb-0">Live alerts for resume uploads, resume verifications, applications, and recruitment decisions.</p>
+    </div>
+    {% if notifications %}
+    <form method="post" action="{{ url_for('public.mark_all_notifications_read') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-check2-all me-1"></i>Mark All as Read
+        </button>
+    </form>
+    {% endif %}
+</div>
+
+<div class="d-flex flex-column gap-3">
+    {% for n in notifications %}
+    <div class="card border-0 shadow-sm cp-notif-card {{ 'is-read' if n.is_read else '' }}">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex align-items-start gap-3">
+                <div class="cp-kpi-icon flex-shrink-0 {{ 'bg-success-subtle text-success' if n.category == 'resume_verified' else ('bg-warning-subtle text-warning-emphasis' if n.category == 'resume_uploaded' else ('bg-info-subtle text-info' if n.category == 'new_application' else 'bg-primary-subtle text-primary')) }}">
+                    {% if n.category == 'resume_uploaded' %}
+                        <i class="bi bi-file-earmark-arrow-up-fill"></i>
+                    {% elif n.category == 'resume_verified' %}
+                        <i class="bi bi-patch-check-fill"></i>
+                    {% elif n.category == 'new_application' %}
+                        <i class="bi bi-person-plus-fill"></i>
+                    {% else %}
+                        <i class="bi bi-megaphone-fill"></i>
+                    {% endif %}
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <span class="fw-bold text-dark">{{ n.title }}</span>
+                        {% if not n.is_read %}
+                            <span class="badge bg-danger">New</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-muted mb-1 small">{{ n.message }}</p>
+                    <div class="text-muted" style="font-size: 0.78rem;">
+                        <i class="bi bi-clock me-1"></i>{{ n.created_at.strftime('%Y-%m-%d %H:%M UTC') }}
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                {% if n.action_url %}
+                <form method="post" action="{{ url_for('public.mark_notification_read', notif_id=n.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="go" value="1">
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        Open &amp; Review <i class="bi bi-arrow-right ms-1"></i>
+                    </button>
+                </form>
+                {% endif %}
+                {% if not n.is_read %}
+                <form method="post" action="{{ url_for('public.mark_notification_read', notif_id=n.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Mark Read</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm text-center py-5">
+        <div class="card-body text-muted">
+            <i class="bi bi-bell-slash fs-1 d-block mb-2"></i>
+            No notifications yet. Activity alerts will appear here automatically.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

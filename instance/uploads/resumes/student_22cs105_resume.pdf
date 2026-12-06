@@ -1,0 +1,34 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Length 1254 >>
+stream
+BT /F1 10 Tf 48 740 Td (Rohan Mehta) Tj ET
+BT /F1 10 Tf 48 724 Td (Software Engineer, Machine Learning \(target: Google\)) Tj ET
+BT /F1 10 Tf 48 708 Td (Hyderabad, Telangana | rohan.mehta@example.com | +91 90000 47812) Tj ET
+BT /F1 10 Tf 48 692 Td (SUMMARY) Tj ET
+BT /F1 10 Tf 48 676 Td (B.Tech Computer Science student specializing in machine learning and natural language processing.) Tj ET
+BT /F1 10 Tf 48 660 Td (EDUCATION) Tj ET
+BT /F1 10 Tf 48 644 Td (B.Tech, Computer Science, Hyderabad Institute of Engineering, 2022 to 2026. CGPA 9.1/10) Tj ET
+BT /F1 10 Tf 48 628 Td (SKILLS) Tj ET
+BT /F1 10 Tf 48 612 Td (Python, C++, TensorFlow, PyTorch, scikit-learn, SQL, BigQuery, Apache Beam, Kubernetes basics, Linear Algebra, Statistics) Tj ET
+BT /F1 10 Tf 48 596 Td (PROJECTS) Tj ET
+BT /F1 10 Tf 48 580 Td (Multilingual Sentiment Model: Fine-tuned transformer model reaching 88 percent F1 on held-out test set.) Tj ET
+BT /F1 10 Tf 48 564 Td (Distributed Feature Pipeline: Built Apache Beam pipeline processing 5 million records daily on Google Cloud Dataflow.) Tj ET
+BT /F1 10 Tf 48 548 Td (EXPERIENCE) Tj ET
+BT /F1 10 Tf 48 532 Td (ML Research Intern, Deccan AI Lab, Hyderabad \(June to August 2025\) - Reduced model training time by 30 percent.) Tj ET
+endstream endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+1617
+%%EOF

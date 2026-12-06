@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Smart Drive & Venue Calendar | CampusHire{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <span class="badge bg-primary-subtle text-primary mb-1"><i class="bi bi-calendar3 me-1"></i>Conflict-Guarded Scheduler</span>
+        <h2 class="fw-bold mb-1">Smart Drive &amp; Venue Allocation Calendar</h2>
+        <p class="text-muted mb-0 small">
+            Schedule campus placement rounds with automatic venue double-booking prevention and branch pool overlap alerts.
+        </p>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Schedule Drive Form -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-calendar-plus me-2 text-primary"></i>Schedule Drive Round</h5>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Campus Drive</label>
+                        <select name="opportunity_id" class="form-select" required>
+                            {% for opp in opportunities %}
+                                <option value="{{ opp.id }}">
+                                    {{ opp.company.name }} — {{ opp.title }} ({{ opp.eligible_branches }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Round Type</label>
+                        <select name="round_type" class="form-select" required>
+                            <option value="Pre-Placement Talk">Pre-Placement Talk</option>
+                            <option value="Aptitude Test">Aptitude Test</option>
+                            <option value="Group Discussion">Group Discussion</option>
+                            <option value="Technical Interview">Technical Interview</option>
+                            <option value="HR Interview">HR Interview</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Event Date</label>
+                        <input type="date" name="event_date" class="form-control" value="{{ today_str }}" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-medium">Start Time</label>
+                            <input type="time" name="start_time" class="form-control" value="10:00" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-medium">End Time</label>
+                            <input type="time" name="end_time" class="form-control" value="12:00" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">Campus Venue / Lab</label>
+                        <input type="text" name="venue" class="form-control" required>
+                        <div class="form-text">e.g. Seminar Hall A, Lab 201, Main Auditorium</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                        <i class="bi bi-check-circle me-1"></i>Check Conflicts &amp; Schedule
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Interactive FullCalendar + Chronological Schedule Table -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-calendar2-week me-2 text-primary"></i>Interactive Schedule View</h5>
+                <span class="badge bg-light text-dark border">{{ schedules|length }} Scheduled Slot(s)</span>
+            </div>
+            <div class="card-body">
+                <div id="driveCalendar"></div>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-list-ul me-2 text-primary"></i>Venue Allocation Register</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date &amp; Time</th>
+                            <th>Company &amp; Round</th>
+                            <th>Venue</th>
+                            <th>Branches</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in schedules %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ s.event_date.strftime('%Y-%m-%d') }}</div>
+                                <div class="small text-muted">{{ s.start_time.strftime('%H:%M') }} &ndash; {{ s.end_time.strftime('%H:%M') }}</div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">{{ s.opportunity.company.name }}</div>
+                                <div class="small text-muted">{{ s.round_type }} &bull; {{ s.opportunity.title }}</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">{{ s.venue }}</span></td>
+                            <td class="small">{{ s.opportunity.eligible_branches }}</td>
+                            <td class="text-end">
+                                <form method="post" action="{{ url_for('admin.calendar_delete', schedule_id=s.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Remove Slot">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center py-4 text-muted">No campus rounds scheduled yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const el = document.getElementById("driveCalendar");
+    if (el && typeof FullCalendar !== "undefined") {
+        const calendar = new FullCalendar.Calendar(el, {
+            initialView: "dayGridMonth",
+            height: 430,
+            headerToolbar: {
+                left: "prev,next today",
+                center: "title",
+                right: "dayGridMonth,timeGridWeek,listWeek"
+            },
+            events: "{{ url_for('admin.calendar_events') }}"
+        });
+        calendar.render();
+    } else if (el) {
+        el.innerHTML = '<div class="text-muted small py-3 text-center">Calendar widget offline; refer to the Venue Allocation Register below.</div>';
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Placement & NAAC Reports | CampusHire{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Placement-Cell &amp; NAAC / NIRF Reports</h2>
+        <p class="text-muted mb-0">Branch-wise selection statistics and statutory accreditation placement register.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('admin.reports_export') }}" class="btn btn-outline-success">
+            <i class="bi bi-download me-1"></i>Download Branch CSV
+        </a>
+        <a href="{{ url_for('admin.reports_naac_export') }}" class="btn btn-success">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i>1-Click NAAC / NIRF Export
+        </a>
+    </div>
+</div>
+
+<!-- NAAC / NIRF Summary KPI Row -->
+{% if naac_summary %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md">
+        <div class="card kpi-card kpi-success border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Unique Placed Students</div>
+                <div class="fs-2 fw-bold text-success">{{ naac_summary.unique_placed }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md">
+        <div class="card kpi-card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Total Offers Issued</div>
+                <div class="fs-2 fw-bold">{{ naac_summary.total_offers }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-4 col-md">
+        <div class="card kpi-card kpi-info border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Highest CTC</div>
+                <div class="fs-3 fw-bold">{{ naac_summary.highest_ctc }} LPA</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-4 col-md">
+        <div class="card kpi-card kpi-warning border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Average CTC</div>
+                <div class="fs-3 fw-bold">{{ naac_summary.avg_ctc }} LPA</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-4 col-md">
+        <div class="card kpi-card kpi-info border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted small">Median CTC</div>
+                <div class="fs-3 fw-bold">{{ naac_summary.median_ctc }} LPA</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Branch-Wise Summary Table -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-bar-chart-steps me-2 text-primary"></i>Branch-Wise Placement Statistics</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Branch</th>
+                    <th>Total Students</th>
+                    <th>Applied</th>
+                    <th>Shortlisted / Interviewing</th>
+                    <th>Selected</th>
+                    <th>Selection %</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in branch_rows %}
+                <tr>
+                    <td class="fw-bold">{{ row.branch }}</td>
+                    <td>{{ row.total_students }}</td>
+                    <td>{{ row.applied }}</td>
+                    <td>{{ row.shortlisted }}</td>
+                    <td class="fw-semibold text-success">{{ row.selected }}</td>
+                    <td>{{ row.placement_pct }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- NAAC Criterion 5.2 / NIRF Verified Placement Register -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-award-fill me-2 text-success"></i>NAAC Criterion 5.2 / NIRF Verified Placement Register</h5>
+        <span class="badge bg-success-subtle text-success">{{ naac_rows|length if naac_rows else 0 }} Verified Offer(s)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Sl.</th>
+                    <th>Grad Year</th>
+                    <th>Roll Number</th>
+                    <th>Student Name</th>
+                    <th>Branch</th>
+                    <th>Employer</th>
+                    <th>Role</th>
+                    <th>Tier / Type</th>
+                    <th>Package</th>
+                    <th>Offer Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in naac_rows %}
+                <tr>
+                    <td>{{ r.sl_no }}</td>
+                    <td>{{ r.grad_year }}</td>
+                    <td class="fw-semibold text-primary">{{ r.roll_no }}</td>
+                    <td class="fw-medium">{{ r.student_name }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ r.branch }}</span></td>
+                    <td class="fw-semibold">{{ r.company_name }}</td>
+                    <td>{{ r.role_title }}</td>
+                    <td>
+                        <span class="badge {{ 'bg-info-subtle text-info-emphasis' if r.drive_type == 'Internship' else 'bg-primary-subtle text-primary' }}">
+                            {{ r.drive_tier }}
+                        </span>
+                    </td>
+                    <td class="fw-semibold text-success">{{ r.package }}</td>
+                    <td class="small text-muted">{{ r.offer_date }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" class="text-center py-4 text-muted">No final selections recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

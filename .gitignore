@@ -1,0 +1,32 @@
+# Virtual Environments
+venv/
+.venv/
+env/
+
+# Secrets & Environment
+.env
+*.pem
+*.key
+
+# Python & Test Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local Databases & User Uploads
+instance/*.db
+instance/*.sqlite3
+uploads/*.pdf
+uploads/*.docx
+static/uploads/resumes/*.pdf
+static/uploads/resumes/*.docx
+
+# IDE & OS Clutter
+.vscode/
+.idea/
+.antigravity/
+.DS_Store
+Thumbs.db

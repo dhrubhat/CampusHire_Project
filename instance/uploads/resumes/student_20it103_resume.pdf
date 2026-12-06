@@ -1,0 +1,34 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Length 1313 >>
+stream
+BT /F1 10 Tf 48 740 Td (Arjun Reddy) Tj ET
+BT /F1 10 Tf 48 724 Td (Security Operations Analyst \(target: Accenture Cybersecurity\)) Tj ET
+BT /F1 10 Tf 48 708 Td (Pune, Maharashtra | arjun.reddy@example.com | +91 98230 66017) Tj ET
+BT /F1 10 Tf 48 692 Td (SUMMARY) Tj ET
+BT /F1 10 Tf 48 676 Td (B.E. Information Technology graduate with practical experience in network security, vulnerability assessment, and SIEM monitoring.) Tj ET
+BT /F1 10 Tf 48 660 Td (EDUCATION) Tj ET
+BT /F1 10 Tf 48 644 Td (B.E., Information Technology, Pune Institute of Engineering, 2020 to 2024. Score 8.2/10) Tj ET
+BT /F1 10 Tf 48 628 Td (SKILLS) Tj ET
+BT /F1 10 Tf 48 612 Td (Network Security, Wireshark, Nmap, Burp Suite, Splunk, Linux administration, Python scripting, OWASP Top 10, Incident Response) Tj ET
+BT /F1 10 Tf 48 596 Td (PROJECTS) Tj ET
+BT /F1 10 Tf 48 580 Td (Home SOC Lab: Built monitoring stack with Splunk and Sysmon, detecting simulated phishing and brute-force attacks in under 10 minutes.) Tj ET
+BT /F1 10 Tf 48 564 Td (Web Vulnerability Assessment: Identified 14 issues including SQL injection and stored XSS.) Tj ET
+BT /F1 10 Tf 48 548 Td (EXPERIENCE) Tj ET
+BT /F1 10 Tf 48 532 Td (IT Support Intern, Sahyadri Hospital Group, Pune \(June to August 2023\) - Resolved 120 helpdesk tickets with audit logging.) Tj ET
+endstream endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+1676
+%%EOF

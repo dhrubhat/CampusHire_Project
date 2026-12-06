@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}CampusHire | Internship & Placement Portal{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-lg navbar-dark cp-navbar sticky-top">
+        <div class="container-fluid px-lg-4 d-flex align-items-center">
+            <!-- Left Branding & Drawer Trigger -->
+            <div class="d-flex align-items-center gap-2 me-3">
+                <button class="btn cp-drawer-btn d-flex align-items-center justify-content-center p-0 text-white" type="button" data-bs-toggle="offcanvas" data-bs-target="#navDrawer" aria-controls="navDrawer" title="Quick Navigation Menu">
+                    <i class="bi bi-list fs-4"></i>
+                </button>
+                <a class="navbar-brand d-flex align-items-center gap-2 text-white m-0 p-0" href="{{ url_for('public.index') }}">
+                    <span class="cp-brand-icon"><i class="bi bi-briefcase-fill"></i></span>
+                    <span class="text-white fw-bold brand-text">CampusHire</span>
+                </a>
+            </div>
+
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Collapsible Navigation & Actions -->
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-center flex-row flex-wrap flex-lg-nowrap gap-1">
+                {% if ui_role == 'student' %}
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('student.opportunities') }}">
+                                <i class="bi bi-compass me-1"></i>Opportunities
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('student.applications') }}">
+                                <i class="bi bi-list-check me-1"></i>My Applications
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('student.profile') }}">
+                                <i class="bi bi-person-badge me-1"></i>Profile &amp; Resume
+                            </a>
+                        </li>
+                    {% elif ui_role == 'recruiter' %}
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('recruiter.dashboard') }}">
+                                <i class="bi bi-grid-1x2 me-1"></i>Recruiter Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('recruiter.opportunities') }}">
+                                <i class="bi bi-megaphone me-1"></i>My Job Drives
+                            </a>
+                        </li>
+                    {% elif ui_role == 'admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('admin.dashboard') }}">
+                                <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('admin.opportunities') }}">
+                                <i class="bi bi-building-add"></i><span>Drives</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('admin.calendar') }}">
+                                <i class="bi bi-calendar3"></i><span>Calendar</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('admin.reports') }}">
+                                <i class="bi bi-bar-chart-line"></i><span>Reports</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('admin.team_management') }}">
+                                <i class="bi bi-people-fill"></i><span>Team</span>
+                            </a>
+                        </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link cp-guide-nav-link d-flex align-items-center" href="{{ url_for('public.user_guide') }}">
+                            <i class="bi bi-journal-bookmark"></i><span>Guide</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- Right Action Cluster -->
+                <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+                    {% if ui_role == 'guest' %}
+                        <a href="{{ url_for('auth.login_student') }}" class="btn cp-nav-action-btn btn-sm">Student Login</a>
+                        <a href="{{ url_for('auth.login_recruiter') }}" class="btn cp-nav-action-btn btn-sm">Recruiter Login</a>
+                        <a href="{{ url_for('auth.login_admin') }}" class="btn cp-nav-action-btn btn-sm">Placement Officer</a>
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm px-3 fw-bold cp-nav-register-btn">Register</a>
+                    {% else %}
+                        <span id="realtimeSyncBadge" class="badge bg-success-subtle text-success border border-success-subtle d-none d-md-inline-flex align-items-center gap-1" title="Real-Time Portal Sync Active">
+                            <span class="rounded-circle bg-success d-inline-block" style="width:7px;height:7px;"></span>
+                            Live
+                        </span>
+                        <a href="{{ url_for('public.notifications') }}" class="btn cp-notif-btn p-0" aria-label="Notifications" title="Notifications" id="notifBellBtn">
+                            <i class="bi bi-bell-fill"></i>
+                            {% if ui_unread_count and ui_unread_count > 0 %}
+                                <span class="cp-notif-dot" id="notifDotCount">{{ ui_unread_count if ui_unread_count <= 9 else '9+' }}</span>
+                            {% endif %}
+                        </a>
+                        <div class="d-flex align-items-center gap-2 bg-white bg-opacity-10 rounded-pill py-1 px-2 text-white small cp-user-pill text-nowrap">
+                            <span class="cp-avatar">{{ ui_initials }}</span>
+                            <span class="fw-semibold">{{ ui_user_name }}</span>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill px-2">
+                                {{ 'Officer' if ui_role == 'admin' else ui_role|capitalize }}
+                            </span>
+                        </div>
+                        <form method="post" action="{{ url_for('auth.logout') }}" class="d-inline m-0">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-outline-danger text-white border-danger-subtle d-flex align-items-center gap-1 text-nowrap">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container my-4 flex-grow-1">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bg-white border-top py-3 mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center text-muted small">
+            <span>&copy; 2026 CampusHire &bull; Online Internship &amp; Placement Tracker</span>
+            <span>Built for Students, Recruiters &amp; Placement Cells</span>
+        </div>
+    </footer>
+
+    <!-- Offcanvas Quick Navigation Drawer (Three Bars Menu) -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="navDrawer" aria-labelledby="navDrawerLabel">
+        <div class="offcanvas-header bg-dark text-white border-bottom border-secondary">
+            <div class="d-flex align-items-center gap-2">
+                <span class="cp-brand-icon"><i class="bi bi-briefcase-fill"></i></span>
+                <h5 class="offcanvas-title fw-bold text-white mb-0" id="navDrawerLabel">CampusHire Menu</h5>
+            </div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body d-flex flex-column p-4">
+            <!-- User Status Card if Logged In -->
+            {% if ui_role != 'guest' %}
+                <div class="card p-3 mb-4 bg-light border-0 shadow-sm">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="cp-avatar fs-6" style="width: 44px; height: 44px;">{{ ui_initials }}</span>
+                        <div>
+                            <div class="fw-bold text-dark">{{ ui_user_name }}</div>
+                            <span class="badge bg-primary rounded-pill text-capitalize">
+                                {{ 'Placement Officer' if ui_role == 'admin' else ui_role }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Navigation Links -->
+            <h6 class="text-uppercase text-muted small fw-bold mb-3 px-1">Quick Navigation</h6>
+            <div class="d-flex flex-column gap-2 mb-4">
+                <a href="{{ url_for('public.index') }}" class="cp-drawer-nav-item">
+                    <span class="cp-drawer-icon text-primary"><i class="bi bi-house-door"></i></span>
+                    <span class="fw-bold text-dark">Home</span>
+                </a>
+                
+                <a href="{{ url_for('public.user_guide') }}" class="cp-drawer-nav-item">
+                    <span class="cp-drawer-icon text-warning"><i class="bi bi-journal-bookmark"></i></span>
+                    <div>
+                        <div class="fw-bold text-dark">User Guide &amp; Features</div>
+                        <div class="small text-muted" style="font-size: 0.78rem;">Complete operation manual</div>
+                    </div>
+                </a>
+
+                {% if ui_role != 'guest' %}
+                    <a href="{{ url_for('public.notifications') }}" class="cp-drawer-nav-item justify-content-between">
+                        <span class="d-flex align-items-center gap-3">
+                            <span class="cp-drawer-icon text-danger"><i class="bi bi-bell-fill"></i></span>
+                            <span class="fw-bold text-dark">Notifications</span>
+                        </span>
+                        {% if ui_unread_count and ui_unread_count > 0 %}
+                            <span class="badge bg-danger rounded-pill">{{ ui_unread_count }}</span>
+                        {% endif %}
+                    </a>
+                {% endif %}
+                {% if ui_role == 'student' %}
+                    <a href="{{ url_for('student.opportunities') }}" class="cp-drawer-nav-item">
+                        <span class="cp-drawer-icon text-primary"><i class="bi bi-compass"></i></span>
+                        <span class="fw-bold text-dark">Opportunities</span>
+                    </a>
+                    <a href="{{ url_for('student.applications') }}" class="cp-drawer-nav-item">
+                        <span class="cp-drawer-icon text-primary"><i class="bi bi-list-check"></i></span>
+                        <span class="fw-bold text-dark">My Applications</span>
+                    </a>
+                    <a href="{{ url_for('student.profile') }}" class="cp-drawer-nav-item">
+                        <span class="cp-drawer-icon text-primary"><i class="bi bi-person-badge"></i></span>
+                        <span class="fw-bold text-dark">Profile &amp; Resume</span>
+                    </a>
+                {% elif ui_role == 'recruiter' %}
+                    <a href="{{ url_for('recruiter.dashboard') }}" class="cp-drawer-nav-item">
+                        <span class="cp-drawer-icon text-success"><i class="bi bi-grid-1x2"></i></span>
+                        <span class="fw-bold text-dark">Recruiter Dashboard</span>
+                    </a>
+                    <a href="{{ url_for('recruiter.opportunities') }}" class="cp-drawer-nav-item">
+                        <span class="cp-drawer-icon text-success"><i class="bi bi-megaphone"></i></span>
+                        <span class="fw-bold text-dark">My Job Drives</span>
+                    </a>
+                {% elif ui_role == 'admin' %}
+                    <a href="{{ url_for('admin.dashboard') }}" class="cp-drawer-nav-item">
+                        <span class="cp-drawer-icon text-warning"><i class="bi bi-speedometer2"></i></span>
+                        <span class="fw-bold text-dark">Admin Dashboard</span>
+                    </a>
+                    <a href="{{ url_for('admin.opportunities') }}" class="cp-drawer-nav-item">
+                        <span class="cp-drawer-icon text-warning"><i class="bi bi-building-add"></i></span>
+                        <span class="fw-bold text-dark">Manage Drives</span>
+                    </a>
+                    <a href="{{ url_for('admin.calendar') }}" class="cp-drawer-nav-item">
+                        <span class="cp-drawer-icon text-warning"><i class="bi bi-calendar3"></i></span>
+                        <span class="fw-bold text-dark">Drive Calendar &amp; Venues</span>
+                    </a>
+                    <a href="{{ url_for('admin.reports') }}" class="cp-drawer-nav-item">
+                        <span class="cp-drawer-icon text-warning"><i class="bi bi-bar-chart-line"></i></span>
+                        <span class="fw-bold text-dark">NAAC / NIRF Reports</span>
+                    </a>
+                {% endif %}
+            </div>
+
+            {% if ui_role == 'guest' %}
+                <div class="mb-4">
+                    <h6 class="text-uppercase text-muted small fw-bold mb-3 px-1">Portal Access</h6>
+                    <div class="d-flex flex-column gap-2">
+                        <a href="{{ url_for('auth.login_student') }}" class="btn cp-drawer-btn-pill">
+                            <i class="bi bi-mortarboard me-2"></i>Student Portal
+                        </a>
+                        <a href="{{ url_for('auth.login_recruiter') }}" class="btn cp-drawer-btn-pill">
+                            <i class="bi bi-building me-2"></i>Recruiter Portal
+                        </a>
+                        <a href="{{ url_for('auth.login_admin') }}" class="btn cp-drawer-btn-pill">
+                            <i class="bi bi-shield-check me-2"></i>Placement Officer
+                        </a>
+                        <a href="{{ url_for('auth.register') }}" class="btn btn-primary cp-drawer-btn-pill-primary mt-1">
+                            <i class="bi bi-person-plus-fill me-2"></i>Create New Account
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- Drawer Footer / Logout -->
+            <div class="mt-auto pt-3 border-top">
+                {% if ui_role != 'guest' %}
+                    <form method="post" action="{{ url_for('auth.logout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-2">
+                            <i class="bi bi-box-arrow-right"></i> Sign Out
+                        </button>
+                    </form>
+                {% else %}
+                    <span class="text-muted small">CampusHire &bull; Placement Automation</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% if ui_role != 'guest' %}
+    <script>
+        (function () {
+            try {
+                const email = "{{ current_user.email if current_user.is_authenticated else '' }}";
+                const portal = "{{ ui_role }}";
+                if (email && portal && portal !== "guest") {
+                    const key = "campushire_recent_logins";
+                    const existing = JSON.parse(localStorage.getItem(key) || "[]").filter(x => !(x.email === email && x.portal === portal));
+                    existing.unshift({ email, portal });
+                    localStorage.setItem(key, JSON.stringify(existing.slice(0, 8)));
+                }
+            } catch (_) {}
+
+            const syncUrl = "{{ url_for('public.realtime_status') }}";
+            async function pollRealtimeStatus() {
+                try {
+                    const res = await fetch(syncUrl, { headers: { "Accept": "application/json" } });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    const bell = document.getElementById("notifBellBtn");
+                    if (bell && typeof data.unread_notifications === "number") {
+                        let dot = document.getElementById("notifDotCount");
+                        if (data.unread_notifications > 0) {
+                            if (!dot) {
+                                dot = document.createElement("span");
+                                dot.id = "notifDotCount";
+                                dot.className = "cp-notif-dot";
+                                bell.appendChild(dot);
+                            }
+                            dot.textContent = data.unread_notifications <= 9 ? String(data.unread_notifications) : "9+";
+                        } else if (dot) {
+                            dot.remove();
+                        }
+                    }
+                    const atsStatusEl = document.querySelector("[data-realtime-field='ats_status']");
+                    if (atsStatusEl && data.ats_status) {
+                        atsStatusEl.textContent = `${data.ats_status} (${data.ats_score || 0}/100)`;
+                    }
+                    const badge = document.getElementById("realtimeSyncBadge");
+                    if (badge && data.server_time) {
+                        badge.title = `Real-Time Sync (${data.visibility_scope || data.role}) • ${data.server_time}`;
+                    }
+                } catch (_) { /* ignore transient network errors */ }
+            }
+            setInterval(pollRealtimeStatus, 8000);
+        })();
+    </script>
+    {% endif %}
+</body>
+</html>

@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Sign In | CampusHire{% endblock %}
+
+{% block content %}
+{% set portal = active_portal or 'student' %}
+<div class="row justify-content-center py-4">
+    <div class="col-md-8 col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <div class="text-center mb-4">
+                    <div class="cp-portal-icon bg-primary-subtle text-primary mb-2">
+                        {% if portal == 'student' %}
+                            <i class="bi bi-mortarboard"></i>
+                        {% elif portal == 'recruiter' %}
+                            <i class="bi bi-building"></i>
+                        {% else %}
+                            <i class="bi bi-shield-check"></i>
+                        {% endif %}
+                    </div>
+                    <h3 class="fw-bold mb-1">Portal Sign In</h3>
+                    <p class="text-muted small mb-0">Select your account type to continue</p>
+                </div>
+
+                <ul class="nav nav-pills nav-fill cp-nav-pills bg-light p-1 rounded-3 mb-4 flex-nowrap w-100">
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap {{ 'active' if portal == 'student' else '' }}" href="{{ url_for('auth.login_student') }}">
+                            <i class="bi bi-mortarboard me-1"></i>Student
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap {{ 'active' if portal == 'recruiter' else '' }}" href="{{ url_for('auth.login_recruiter') }}">
+                            <i class="bi bi-building me-1"></i>Recruiter
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap {{ 'active' if portal == 'admin' else '' }}" href="{{ url_for('auth.login_admin') }}">
+                            <i class="bi bi-shield-check me-1"></i>Placement Officer
+                        </a>
+                    </li>
+                </ul>
+
+                <form method="post" action="{{ url_for('auth.login_' + portal) }}" autocomplete="off" id="portalLoginForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="portal" value="{{ portal }}">
+                    <div class="mb-3 position-relative" id="emailFieldWrapper">
+                        <label class="form-label fw-medium">
+                            {% if portal == 'student' %}
+                                Student Email ID
+                            {% elif portal == 'recruiter' %}
+                                Recruiter Work Email
+                            {% else %}
+                                Placement Officer Email
+                            {% endif %}
+                        </label>
+                        <input type="email"
+                               name="email"
+                               id="loginEmailInput"
+                               class="form-control form-control-lg fs-6"
+                               placeholder="Enter your email address"
+                               autocomplete="email"
+                               readonly
+                               onfocus="this.removeAttribute('readonly');"
+                               required>
+                        <div id="recentEmailDropdown" class="dropdown-menu w-100 shadow-sm mt-1" style="display: none;">
+                            <h6 class="dropdown-header small text-muted">Recently Signed-In Accounts</h6>
+                            <div id="recentEmailList"></div>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">Password</label>
+                        <input type="password"
+                               name="password"
+                               id="loginPasswordInput"
+                               class="form-control form-control-lg fs-6"
+                               placeholder="Enter your password"
+                               autocomplete="current-password"
+                               readonly
+                               onfocus="this.removeAttribute('readonly');"
+                               required>
+                        <div class="form-text small">Use your registered password or Chrome/Google saved credentials.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">
+                        Sign In as {{ 'Placement Officer' if portal == 'admin' else portal|capitalize }}
+                    </button>
+                </form>
+
+                <div class="d-flex align-items-center my-3">
+                    <hr class="flex-grow-1">
+                    <span class="px-2 small text-muted text-uppercase">or</span>
+                    <hr class="flex-grow-1">
+                </div>
+
+                <a href="{{ url_for('auth.google_login', portal=portal) }}" class="btn btn-outline-dark w-100 py-2 fw-semibold d-flex align-items-center justify-content-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 48 48">
+                        <path fill="#FFC107" d="M43.611,20.083H42V20H24v8h11.303c-1.649,4.657-6.08,8-11.303,8c-6.627,0-12-5.373-12-12c0-6.627,5.373-12,12-12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C12.955,4,4,12.955,4,24c0,11.045,8.955,20,20,20c11.045,0,20-8.955,20-20C44,22.659,43.862,21.35,43.611,20.083z"/>
+                        <path fill="#FF3D00" d="M6.306,14.691l6.571,4.819C14.655,15.108,18.961,12,24,12c3.059,0,5.842,1.154,7.961,3.039l5.657-5.657C34.046,6.053,29.268,4,24,4C16.318,4,9.656,8.337,6.306,14.691z"/>
+                        <path fill="#4CAF50" d="M24,44c5.166,0,9.86-1.977,13.409-5.192l-6.19-5.238C29.211,35.091,26.715,36,24,36c-5.202,0-9.619-3.317-11.283-7.946l-6.522,5.025C9.505,39.556,16.227,44,24,44z"/>
+                        <path fill="#1976D2" d="M43.611,20.083H42V20H24v8h11.303c-0.792,2.237-2.231,4.166-4.087,5.571l6.19,5.238C36.971,39.205,44,34,44,24C44,22.659,43.862,21.35,43.611,20.083z"/>
+                    </svg>
+                    Continue with Google
+                </a>
+
+                <div class="text-center mt-4 small text-muted">
+                    {% if portal == 'student' %}
+                        New student? <a href="{{ url_for('auth.register') }}" class="fw-semibold text-primary">Create Student Account</a>
+                    {% elif portal == 'recruiter' %}
+                        Hiring on campus? <a href="{{ url_for('auth.register_recruiter') }}" class="fw-semibold text-success">Register as Recruiter</a>
+                    {% else %}
+                        Authorized Placement-Cell officers only.
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const portal = "{{ portal }}";
+        const emailInput = document.getElementById("loginEmailInput");
+        const passInput = document.getElementById("loginPasswordInput");
+        const wrapper = document.getElementById("emailFieldWrapper");
+        const dropdown = document.getElementById("recentEmailDropdown");
+        const listEl = document.getElementById("recentEmailList");
+        const storageKey = "campushire_recent_logins";
+
+        function getRecent() {
+            try {
+                const all = JSON.parse(localStorage.getItem(storageKey) || "[]");
+                return all.filter(item => item.portal === portal);
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function showDropdown() {
+            const items = getRecent();
+            if (!items.length) {
+                dropdown.style.display = "none";
+                return;
+            }
+            listEl.innerHTML = "";
+            items.forEach(item => {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "dropdown-item d-flex justify-content-between align-items-center small";
+                btn.innerHTML = `<span><i class="bi bi-clock-history me-2 text-muted"></i>${item.email}</span><span class="badge bg-light text-dark border">${item.portal}</span>`;
+                btn.addEventListener("click", () => {
+                    emailInput.removeAttribute("readonly");
+                    emailInput.value = item.email;
+                    dropdown.style.display = "none";
+                    passInput.removeAttribute("readonly");
+                    passInput.focus();
+                });
+                listEl.appendChild(btn);
+            });
+            dropdown.style.display = "block";
+        }
+
+        wrapper.addEventListener("mouseenter", showDropdown);
+        emailInput.addEventListener("focus", showDropdown);
+        wrapper.addEventListener("mouseleave", () => {
+            if (document.activeElement !== emailInput) {
+                dropdown.style.display = "none";
+            }
+        });
+        document.addEventListener("click", (e) => {
+            if (!wrapper.contains(e.target)) {
+                dropdown.style.display = "none";
+            }
+        });
+    })();
+</script>
+{% endblock %}

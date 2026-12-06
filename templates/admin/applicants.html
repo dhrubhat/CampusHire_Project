@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Applicant Review | CampusHire{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Applicant Review: {{ opportunity.company.name }}</h2>
+        <p class="text-muted mb-0">
+            {{ opportunity.title }} &bull; {{ opportunity.drive_type }}
+            {% if opportunity.drive_type == 'Placement' %}({{ opportunity.drive_tier }}){% endif %}
+            &bull; {{ opportunity.ctc_or_stipend }}
+        </p>
+    </div>
+    <a href="{{ back_url or url_for('admin.opportunities') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Drives
+    </a>
+</div>
+
+<!-- Bulk Shortlist CSV Importer -->
+<div class="card border-success mb-4 shadow-sm">
+    <div class="card-header bg-success-subtle text-success-emphasis py-2 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-file-earmark-spreadsheet me-2"></i>Bulk Shortlist CSV Importer</span>
+        <span class="badge bg-success">Batch Update</span>
+    </div>
+    <div class="card-body">
+        <form method="post" action="{{ url_for(bulk_endpoint or 'admin.bulk_import', opp_id=opportunity.id) }}" enctype="multipart/form-data" class="row g-3 align-items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-6">
+                <label class="form-label fw-semibold">Upload Shortlist CSV (<code>roll_no, status, remarks</code>)</label>
+                <input type="file" name="shortlist_csv" class="form-control" accept=".csv" required>
+                <div class="form-text">
+                    Allowed statuses: <code>Applied</code>, <code>Shortlisted</code>, <code>Interview Scheduled</code>, <code>Selected</code>, <code>Rejected</code>.
+                </div>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-success w-100">
+                    <i class="bi bi-upload me-1"></i>Import &amp; Update Statuses
+                </button>
+            </div>
+        </form>
+
+        {% if import_logs %}
+        <div class="mt-3 pt-2 border-top small text-muted">
+            <strong>Recent Imports:</strong>
+            {% for log in import_logs %}
+                <span class="badge bg-light text-dark border me-2">
+                    {{ log.filename }} ({{ log.updated_count }} updated, {{ log.skipped_count }} skipped &bull; {{ log.created_at.strftime('%Y-%m-%d %H:%M') }})
+                </span>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Individual Applicant Table + Clash-Guarded Interview Scheduler -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h5 class="mb-0 fw-bold">Applicants ({{ applicants|length }})</h5>
+            <span class="small text-muted"><i class="bi bi-shield-check text-primary me-1"></i>Interview scheduling automatically guards against student time clashes</span>
+        </div>
+        <form method="get" class="d-flex flex-wrap gap-2 align-items-center">
+            <select name="status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <option value="ALL" {{ 'selected' if status_filter == 'ALL' else '' }}>All Application Statuses</option>
+                {% for st in ['Applied', 'Shortlisted', 'Interview Scheduled', 'Selected', 'Rejected'] %}
+                    <option value="{{ st }}" {{ 'selected' if status_filter == st else '' }}>{{ st }}</option>
+                {% endfor %}
+            </select>
+            <select name="ats_status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                <option value="ALL" {{ 'selected' if ats_filter == 'ALL' else '' }}>All ATS Statuses</option>
+                {% for ast in ['ATS Friendly', 'Needs Improvement', 'ATS Rejected', 'Not Checked'] %}
+                    <option value="{{ ast }}" {{ 'selected' if ats_filter == ast else '' }}>{{ ast }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Roll No</th>
+                    <th>Student Name</th>
+                    <th>Branch</th>
+                    <th>CGPA</th>
+                    <th>Backlogs</th>
+                    <th>Resume</th>
+                    <th>Status Update</th>
+                    <th>Interview Slot</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in applicants %}
+                <tr>
+                    <td class="fw-semibold">{{ a.student.roll_no }}</td>
+                    <td>
+                        <div class="fw-medium">{{ a.student.user.full_name }}</div>
+                        {% set app_interviews = interviews_by_app.get(a.id, []) if interviews_by_app is defined else [] %}
+                        {% for iv in app_interviews %}
+                            <div class="small text-primary mt-1">
+                                <i class="bi bi-calendar-check me-1"></i>{{ iv.round_name }}: {{ iv.start_time.strftime('%Y-%m-%d %H:%M') }}–{{ iv.end_time.strftime('%H:%M') }} ({{ iv.venue }})
+                            </div>
+                        {% endfor %}
+                    </td>
+                    <td>{{ a.student.branch }}</td>
+                    <td>{{ a.student.cgpa }}</td>
+                    <td>{{ a.student.active_backlogs }}</td>
+                    <td>
+                        {% if a.student.resume_filename %}
+                            <div class="d-flex flex-column gap-1">
+                                <div class="d-flex align-items-center gap-1 flex-wrap">
+                                    <a href="{{ url_for('student.download_resume', student_id=a.student.id) }}" class="btn btn-sm btn-outline-secondary py-1 px-2">
+                                        <i class="bi bi-download me-1"></i>Download
+                                    </a>
+                                    {% set v_stat = a.student.resume_verification_status or 'Pending' %}
+                                    <span class="badge {{ 'bg-success' if v_stat == 'Verified' else ('bg-danger' if v_stat == 'Needs Revision' else 'bg-warning text-dark') }}">
+                                        {{ v_stat }}
+                                    </span>
+                                    {% set ats_st = a.student.ats_status or 'Not Checked' %}
+                                    <span class="badge {{ 'bg-success-subtle text-success border' if ats_st == 'ATS Friendly' else ('bg-warning-subtle text-warning-emphasis border' if ats_st == 'Needs Improvement' else ('bg-danger-subtle text-danger border' if ats_st == 'ATS Rejected' else 'bg-light text-muted border')) }}">
+                                        ATS: {{ a.student.ats_score or 0 }}% ({{ ats_st }})
+                                    </span>
+                                    {% if a.difficulty_rating %}
+                                    <span class="badge bg-info-subtle text-info-emphasis border">
+                                        Interview Difficulty: {{ a.difficulty_rating }}/5
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                {% if a.interview_feedback %}
+                                <div class="small text-muted fst-italic mb-1">
+                                    Student Feedback: "{{ a.interview_feedback }}"
+                                </div>
+                                {% endif %}
+                                {% if verify_endpoint is defined %}
+                                <div class="d-flex gap-1">
+                                    <form method="post" action="{{ url_for(verify_endpoint, student_id=a.student.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="verification_status" value="Verified">
+                                        <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2" title="Approve &amp; Verify Resume">
+                                            <i class="bi bi-patch-check"></i> Verify
+                                        </button>
+                                    </form>
+                                    <form method="post" action="{{ url_for(verify_endpoint, student_id=a.student.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="verification_status" value="Needs Revision">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Flag Resume for Revision">
+                                            <i class="bi bi-x-circle"></i> Flag
+                                        </button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <span class="text-muted small">None</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <form method="post" action="{{ url_for(status_endpoint or 'admin.update_status', app_id=a.id) }}" class="d-flex flex-column gap-1">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="d-flex gap-2">
+                                <select name="status" class="form-select form-select-sm" style="width: 165px;">
+                                    {% for st in allowed_statuses %}
+                                        <option value="{{ st }}" {{ 'selected' if a.status == st else '' }}>{{ st }}</option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                            </div>
+                            <input type="text" name="remarks" class="form-control form-control-sm" value="{{ a.remarks or '' }}" placeholder="Optional remarks for student">
+                        </form>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#sched-{{ a.id }}">
+                            <i class="bi bi-clock me-1"></i>Schedule
+                        </button>
+                    </td>
+                </tr>
+                <tr class="collapse bg-light" id="sched-{{ a.id }}">
+                    <td colspan="8" class="p-3">
+                        <form method="post" action="{{ url_for(schedule_endpoint or 'admin.schedule_interview', app_id=a.id) }}" class="row g-2 align-items-end">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold mb-1">Round Name</label>
+                                <input type="text" name="round_name" class="form-control form-control-sm" value="Technical Interview" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold mb-1">Date</label>
+                                <input type="date" name="interview_date" class="form-control form-control-sm" value="{{ today_str or '' }}" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold mb-1">Start Time</label>
+                                <input type="time" name="start_time" class="form-control form-control-sm" value="10:30" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold mb-1">End Time</label>
+                                <input type="time" name="end_time" class="form-control form-control-sm" value="11:30" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-semibold mb-1">Venue / Link</label>
+                                <input type="text" name="venue" class="form-control form-control-sm" value="Seminar Hall A" required>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-success btn-sm w-100">
+                                    <i class="bi bi-calendar-plus me-1"></i>Assign Slot
+                                </button>
+                            </div>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">No students have applied to this drive yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

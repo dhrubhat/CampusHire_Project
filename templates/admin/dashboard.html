@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+{% block title %}Placement Officer Dashboard | CampusHire{% endblock %}
+
+{% block content %}
+<!-- Placement Officer Header & Command Box -->
+<div class="card bg-white border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge bg-primary px-3 py-1 rounded-pill">
+                        <i class="bi bi-shield-check me-1"></i>Placement Officer Portal
+                    </span>
+                    <span class="badge bg-light text-dark border">Academic Year 2025–2026</span>
+                </div>
+                <h2 class="fw-bold mb-1">Placement Operations Center</h2>
+                <p class="text-muted mb-0 small">
+                    Oversee company campus drives, review student rosters, monitor eligibility, and generate accreditation reports.
+                </p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('admin.opportunities') }}" class="btn btn-primary btn-sm px-3">
+                    <i class="bi bi-plus-circle me-1"></i>Post New Drive
+                </a>
+                <a href="{{ url_for('admin.calendar') }}" class="btn btn-outline-primary btn-sm px-3">
+                    <i class="bi bi-calendar3 me-1"></i>Drive Calendar
+                </a>
+                <a href="{{ url_for('admin.reports') }}" class="btn btn-outline-secondary btn-sm px-3">
+                    <i class="bi bi-bar-chart-line me-1"></i>Branch Reports
+                </a>
+                <a href="{{ url_for('admin.reports_naac_export') }}" class="btn btn-outline-success btn-sm px-3">
+                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>NAAC / NIRF CSV
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Primary Metric KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl">
+        <div class="card kpi-card h-100 shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small fw-medium">Students Enrolled</div>
+                        <div class="fs-2 fw-bold text-dark">{{ kpis.total_students }}</div>
+                        <div class="small text-muted">{{ kpis.total_resumes }} resumes uploaded</div>
+                    </div>
+                    <div class="cp-kpi-icon bg-primary-subtle text-primary">
+                        <i class="bi bi-mortarboard-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="card kpi-card kpi-info h-100 shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small fw-medium">Recruiting Partners</div>
+                        <div class="fs-2 fw-bold text-dark">{{ kpis.total_recruiters }}</div>
+                        <div class="small text-muted">{{ kpis.total_companies }} companies registered</div>
+                    </div>
+                    <div class="cp-kpi-icon bg-info-subtle text-info">
+                        <i class="bi bi-building-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl">
+        <div class="card kpi-card kpi-info h-100 shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small fw-medium">Active Drives</div>
+                        <div class="fs-2 fw-bold text-success">{{ kpis.active_drives }}</div>
+                        <div class="small text-muted">{{ opportunities|length }} total drives</div>
+                    </div>
+                    <div class="cp-kpi-icon bg-success-subtle text-success">
+                        <i class="bi bi-megaphone-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-6 col-xl">
+        <div class="card kpi-card kpi-warning h-100 shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small fw-medium">Total Applications</div>
+                        <div class="fs-2 fw-bold text-dark">{{ kpis.total_applications }}</div>
+                        <div class="small text-muted">Across all active rounds</div>
+                    </div>
+                    <div class="cp-kpi-icon bg-warning-subtle text-warning">
+                        <i class="bi bi-file-earmark-text-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl">
+        <div class="card kpi-card kpi-success h-100 shadow-sm border-0">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <div class="text-muted small fw-medium">Final Placements</div>
+                        <div class="fs-2 fw-bold text-success">{{ kpis.total_selected }}</div>
+                        <div class="small text-success fw-medium">Confirmed offers</div>
+                    </div>
+                    <div class="cp-kpi-icon bg-success-subtle text-success">
+                        <i class="bi bi-trophy-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions Control Box -->
+{% if recent_notifications %}
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-bell-fill text-primary"></i>
+            <h5 class="mb-0 fw-bold">Live Resume &amp; Drive Notifications</h5>
+            {% if kpis.pending_resumes %}
+                <span class="badge bg-warning text-dark">{{ kpis.pending_resumes }} Resume(s) Pending Verification</span>
+            {% endif %}
+        </div>
+        <a href="{{ url_for('public.notifications') }}" class="btn btn-sm btn-outline-primary">View All Alerts</a>
+    </div>
+    <div class="card-body d-flex flex-column gap-2">
+        {% for n in recent_notifications %}
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-3 rounded-4 border {{ 'bg-white' if n.is_read else 'bg-light border-primary-subtle' }}">
+            <div>
+                <div class="fw-bold text-dark">
+                    {{ n.title }}
+                    {% if not n.is_read %}<span class="badge bg-danger ms-1">New</span>{% endif %}
+                </div>
+                <div class="small text-muted">{{ n.message }}</div>
+            </div>
+            {% if n.action_url %}
+            <form method="post" action="{{ url_for('public.mark_notification_read', notif_id=n.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="go" value="1">
+                <button type="submit" class="btn btn-sm btn-primary">Review</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+<div class="row g-3 mb-4">
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('admin.opportunities') }}" class="card cp-hover-card text-decoration-none h-100 border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 p-3">
+                <div class="cp-kpi-icon bg-primary-subtle text-primary flex-shrink-0">
+                    <i class="bi bi-building-add"></i>
+                </div>
+                <div>
+                    <div class="fw-bold text-dark">Drive Management</div>
+                    <div class="text-muted small">Create, edit &amp; toggle drives</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('admin.calendar') }}" class="card cp-hover-card text-decoration-none h-100 border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 p-3">
+                <div class="cp-kpi-icon bg-warning-subtle text-warning-emphasis flex-shrink-0">
+                    <i class="bi bi-calendar-week-fill"></i>
+                </div>
+                <div>
+                    <div class="fw-bold text-dark">Venue &amp; Drive Calendar</div>
+                    <div class="text-muted small">{{ kpis.scheduled_drives }} upcoming round(s)</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('admin.reports') }}" class="card cp-hover-card text-decoration-none h-100 border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 p-3">
+                <div class="cp-kpi-icon bg-info-subtle text-info flex-shrink-0">
+                    <i class="bi bi-bar-chart-line-fill"></i>
+                </div>
+                <div>
+                    <div class="fw-bold text-dark">Branch Analytics</div>
+                    <div class="text-muted small">Department &amp; CTC metrics</div>
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-6 col-lg-3">
+        <a href="{{ url_for('admin.reports_naac_export') }}" class="card cp-hover-card text-decoration-none h-100 border-0 shadow-sm">
+            <div class="card-body d-flex align-items-center gap-3 p-3">
+                <div class="cp-kpi-icon bg-success-subtle text-success flex-shrink-0">
+                    <i class="bi bi-file-earmark-spreadsheet-fill"></i>
+                </div>
+                <div>
+                    <div class="fw-bold text-dark">NAAC / NIRF Export</div>
+                    <div class="text-muted small">1-Click accreditation CSV</div>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Upcoming Drive Schedule & Venue Allocation Preview Box -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-calendar-event-fill text-primary"></i>
+            <h5 class="mb-0 fw-bold">Upcoming Drive Schedule &amp; Venue Allocation</h5>
+        </div>
+        <a href="{{ url_for('admin.calendar') }}" class="btn btn-sm btn-outline-primary">Open Smart Calendar</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Time Slot</th>
+                    <th>Company &amp; Role</th>
+                    <th>Round Type</th>
+                    <th>Venue</th>
+                    <th>Target Branches</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for sched in upcoming_schedules %}
+                <tr>
+                    <td class="fw-semibold">{{ sched.event_date.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ sched.start_time.strftime('%H:%M') }} &ndash; {{ sched.end_time.strftime('%H:%M') }}</td>
+                    <td>
+                        <span class="fw-semibold">{{ sched.opportunity.company.name }}</span>
+                        <span class="text-muted small">&bull; {{ sched.opportunity.title }}</span>
+                    </td>
+                    <td><span class="badge bg-primary-subtle text-primary">{{ sched.round_type }}</span></td>
+                    <td><i class="bi bi-geo-alt me-1 text-muted"></i>{{ sched.venue }}</td>
+                    <td class="small text-muted">{{ sched.opportunity.eligible_branches }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-3 text-muted small">
+                        No drive rounds scheduled yet. <a href="{{ url_for('admin.calendar') }}">Schedule a round on the calendar</a>.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Main Section: Campus Drives Box -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-briefcase-fill text-primary"></i>
+            <h5 class="mb-0 fw-bold">Active &amp; Upcoming Campus Drives</h5>
+        </div>
+        <a href="{{ url_for('admin.opportunities') }}" class="btn btn-sm btn-outline-primary">Manage All Drives</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Company</th>
+                    <th>Role Title</th>
+                    <th>Drive Type</th>
+                    <th>Package / Stipend</th>
+                    <th>Min CGPA</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for opp in opportunities %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold text-dark">{{ opp.company.name }}</div>
+                        <div class="small text-muted">{{ opp.company.location or 'On-Campus' }}</div>
+                    </td>
+                    <td>
+                        <div class="fw-medium">{{ opp.title }}</div>
+                        <div class="small text-muted">Branches: {{ opp.eligible_branches }}</div>
+                    </td>
+                    <td>
+                        <span class="badge {{ 'bg-info-subtle text-info-emphasis' if opp.drive_type == 'Internship' else 'bg-primary-subtle text-primary' }}">
+                            {{ opp.drive_type }}
+                        </span>
+                    </td>
+                    <td class="fw-semibold">{{ opp.ctc_or_stipend }}</td>
+                    <td>{{ '%.1f'|format(opp.min_cgpa) }}</td>
+                    <td>{{ opp.deadline.strftime('%Y-%m-%d') }}</td>
+                    <td>
+                        <span class="badge {{ 'bg-success' if opp.is_open else 'bg-secondary' }}">
+                            {{ 'Open' if opp.is_open else 'Closed' }}
+                        </span>
+                    </td>
+                    <td class="text-end">
+                        <div class="btn-group btn-group-sm">
+                            <a href="{{ url_for('admin.applicants', opp_id=opp.id) }}" class="btn btn-outline-primary" title="Review Applicants">
+                                <i class="bi bi-people me-1"></i>Applicants
+                            </a>
+                            <a href="{{ url_for('admin.edit_opportunity', opp_id=opp.id) }}" class="btn btn-outline-secondary" title="Edit Criteria">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">
+                        <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+                        No campus drives created yet. <a href="{{ url_for('admin.opportunities') }}">Post the first drive</a>.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Student Roster & Verification Box -->
+<div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-people-fill text-primary"></i>
+            <h5 class="mb-0 fw-bold">Registered Candidates Roster</h5>
+        </div>
+        <span class="badge bg-light text-dark border">{{ students|length }} Students Shown</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Roll Number</th>
+                    <th>Candidate Name</th>
+                    <th>Branch</th>
+                    <th>CGPA</th>
+                    <th>Backlogs</th>
+                    <th>Grad Year</th>
+                    <th>Resume</th>
+                    <th>Applications</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for st in students %}
+                <tr>
+                    <td class="fw-semibold text-primary">{{ st.roll_no }}</td>
+                    <td class="fw-medium">{{ st.user.full_name }}</td>
+                    <td><span class="badge bg-secondary-subtle text-dark">{{ st.branch }}</span></td>
+                    <td class="fw-bold">{{ '%.2f'|format(st.cgpa) }}</td>
+                    <td>
+                        {% if st.active_backlogs == 0 %}
+                            <span class="badge bg-success-subtle text-success">0</span>
+                        {% else %}
+                            <span class="badge bg-danger-subtle text-danger">{{ st.active_backlogs }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ st.graduation_year }}</td>
+                    <td>
+                        {% if st.resume_filename %}
+                            <div class="d-flex flex-wrap align-items-center gap-1">
+                                <a href="{{ url_for('student.download_resume', student_id=st.id) }}" class="btn btn-sm btn-outline-success py-0 px-2" title="Download Resume">
+                                    <i class="bi bi-file-earmark-arrow-down me-1"></i>View
+                                </a>
+                                {% set v_stat = st.resume_verification_status or 'Pending' %}
+                                <span class="badge {{ 'bg-success' if v_stat == 'Verified' else ('bg-danger' if v_stat == 'Needs Revision' else 'bg-warning text-dark') }}">
+                                    {{ v_stat }}
+                                </span>
+                                {% if v_stat != 'Verified' %}
+                                <form method="post" action="{{ url_for('admin.verify_resume', student_id=st.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="verification_status" value="Verified">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary py-0 px-2">Verify</button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        {% else %}
+                            <span class="badge bg-warning-subtle text-warning-emphasis">Not Inserted</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark border">{{ st.applications|length }} applied</span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">
+                        No students have registered yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

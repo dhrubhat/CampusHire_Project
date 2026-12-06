@@ -1,0 +1,34 @@
+%PDF-1.4
+1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj
+3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >> endobj
+4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj
+5 0 obj << /Length 1303 >>
+stream
+BT /F1 10 Tf 48 740 Td (Ananya Krishnan) Tj ET
+BT /F1 10 Tf 48 724 Td (Backend SDE Intern \(target: Amazon\)) Tj ET
+BT /F1 10 Tf 48 708 Td (Bengaluru, Karnataka | ananya.krishnan@example.com | +91 98450 11223) Tj ET
+BT /F1 10 Tf 48 692 Td (SUMMARY) Tj ET
+BT /F1 10 Tf 48 676 Td (Final-year B.Tech Computer Science student with hands-on experience building scalable REST APIs in Java and Spring Boot.) Tj ET
+BT /F1 10 Tf 48 660 Td (EDUCATION) Tj ET
+BT /F1 10 Tf 48 644 Td (B.Tech, Computer Science and Engineering, Bengaluru Institute of Technology, 2023 to 2027. CGPA 8.9/10) Tj ET
+BT /F1 10 Tf 48 628 Td (SKILLS) Tj ET
+BT /F1 10 Tf 48 612 Td (Java, Python, C++, Spring Boot, PostgreSQL, AWS \(EC2, S3, Lambda\), Docker, Git, Data Structures and Algorithms) Tj ET
+BT /F1 10 Tf 48 596 Td (PROJECTS) Tj ET
+BT /F1 10 Tf 48 580 Td (Order Tracking Microservice: Built Spring Boot service tested at 2,000 requests per minute, cutting latency by 40 percent.) Tj ET
+BT /F1 10 Tf 48 564 Td (Campus Ride Sharing API: Designed REST endpoints and JWT authentication for 300 users deployed on AWS EC2.) Tj ET
+BT /F1 10 Tf 48 548 Td (EXPERIENCE) Tj ET
+BT /F1 10 Tf 48 532 Td (Software Engineering Intern, Zenvora Tech Pvt Ltd, Bengaluru \(May to July 2025\) - Raised module test coverage from 55 to 82 percent.) Tj ET
+endstream endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+1666
+%%EOF
