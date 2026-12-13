@@ -35,7 +35,13 @@ def index():
 @public_bp.route("/user-guide")
 def user_guide():
     """CampusHire Complete User Manual."""
-    return render_template("user_guide.html")
+    from campushire.models import Query
+    public_faqs = (
+        Query.query.filter_by(visibility="public")
+        .order_by(Query.created_at.desc())
+        .all()
+    )
+    return render_template("user_guide.html", public_faqs=public_faqs)
 
 
 @public_bp.route("/notifications")

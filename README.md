@@ -36,3 +36,22 @@ python app.py
 ```bash
 python -m unittest tests/test_app.py
 ```
+
+## CampusHire v2 Features
+- **F1 — Transparent Shortlist & Result Timeline:** Centralized `set_application_status` helper recording `ApplicationStatusHistory` vertical timelines, versioned `ShortlistVersion` publishing (v2+ requires `change_reason`), drive-closure guard against undecided applicants, and overdue result alerts on Admin & Recruiter dashboards.
+- **F2 — Explainable Eligibility & What-If Simulator:** Structured eligibility breakdown (`expected` vs `actual` per rule), DB-configurable `PlacementPolicy` (offer cap + 2× upgrade rule), and read-only What-If Simulator on the student profile page.
+- **F3 — Application Tracker with Resume Versions:** Multiple `Resume` versions per student (up to 5) with ATS scoring, version selection on apply, private notes, and `follow_up_on` reminder notifications.
+- **F4 — Recruiter Result Deadlines & Offer-to-Joining Tracker:** Required `result_deadline` on drives, `Offer` lifecycle (`Offered`, `Accepted`, `Declined`, `Joined`, `Delayed`) with policy enforcement on acceptance.
+- **F5 — Audit Trail & Fairness Report:** Immutable `AuditLog` for admin overrides, shortlist publishes, policy edits, and recruiter resume downloads, plus branch/CGPA-band fairness report and CSV export.
+- **F6 — Job-Match Score & Skill-Gap:** Deterministic `match_resume_to_job` scoring with matched/missing skills and top-3 improvement tips per drive.
+- **F7 — Interview Clash Detection & ICS Calendar:** Automatic overlap detection when scheduling interviews and `.ics` calendar download for students.
+- **F8 — Student Query Desk:** Tracked student grievances (`Query` / `QueryReply`) with admin responses and opt-in Public FAQs on `/user-guide`.
+
+## Security Checklist (F9)
+- [x] Server-side role checks (`@student_required`, `@recruiter_required`, `@admin_required` in `utils/decorators.py`), verified by role-isolation tests.
+- [x] Password hashing via `werkzeug.security.generate_password_hash` / `check_password_hash`, plus signed password-reset tokens with 1-hour expiry (`itsdangerous.URLSafeTimedSerializer`).
+- [x] CSRF protection enabled globally via `Flask-WTF` (`CSRFProtect`) on all POST forms; `SESSION_COOKIE_HTTPONLY=True` and `SESSION_COOKIE_SAMESITE="Lax"`.
+- [x] Resume upload hardening: `.pdf` / `.docx` allow-list, 2 MB `MAX_CONTENT_LENGTH` cap, random UUID-prefixed filenames stored in `instance/uploads/resumes` (outside `static/`).
+- [x] Parameterised SQLAlchemy ORM queries throughout and Jinja2 auto-escaping on all templates.
+- [x] Custom `400`, `403`, `404`, and `500` error pages (`templates/errors/`).
+- [x] Recruiter isolation: recruiters can only view applicants, download resumes, and manage drives belonging to their own company.

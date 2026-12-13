@@ -156,3 +156,86 @@ def generate_naac_report_csv() -> str:
     writer.writerow(["Average Package (LPA)", naac_summary["avg_ctc"]])
     writer.writerow(["Median Package (LPA)", naac_summary["median_ctc"]])
     return output.getvalue()
+
+
+def build_fairness_report() -> Dict:
+    """Compute shortlist rate by branch and CGPA band, plus recent audit/override logs."""
+    from campushire.models import AuditLog
+
+    progressed_statuses = {"Shortlisted", "Interview", "Interview Scheduled", "Selected"}
+    apps = Application.query.all()
+
+    branch_map: Dict[str, Dict] = {}
+    band_defs = [
+        ("< 7.0", lambda c: c < 7.0),
+        ("7.0 - 7.99", lambda c: 7.0 <= c < 8.0),
+        ("8.0 - 8.99", lambda c: 8.0 <= c < 9.0),
+        (">= 9.0", lambda c: c >= 9.0),
+    ]
+    band_map: Dict[str, Dict] = {
+        label: {"band": label, "total_apps": 0, "shortlisted": 0, "rate_pct": 0.0}
+        for label, _ in band_defs
+    }
+
+    for a in apps:
+        br = (a.student.branch or "Unknown").upper()
+        if br not in branch_map:
+            branch_map[br] = {"branch": br, "total_apps": 0, "shortlisted": 0, "rate_pct": 0.0}
+        branch_map[br]["total_apps"] += 1
+        if a.status in progressed_statuses:
+            branch_map[br]["shortlisted"] += 1
+
+        cgpa = float(a.student.cgpa or 0.0)
+        for label, pred in band_defs:
+            if pred(cgpa):
+                band_map[label]["total_apps"] += 1
+                if a.status in progressed_statuses:
+                    band_map[label]["shortlisted"] += 1
+                break
+
+    for item in branch_map.values():
+        item["rate_pct"] = round((item["shortlisted"] / item["total_apps"]) * 100, 1) if item["total_apps"] else 0.0
+    for item in band_map.values():
+        item["rate_pct"] = round((item["shortlisted"] / item["total_apps"]) * 100, 1) if item["total_apps"] else 0.0
+
+    audit_logs = AuditLog.query.order_by(AuditLog.at.desc()).limit(50).all()
+    overrides = [l for l in audit_logs if l.action == "status_override"]
+
+    return {
+        "branch_rates": sorted(branch_map.values(), key=lambda x: x["branch"]),
+        "cgpa_bands": list(band_map.values()),
+        "audit_logs": audit_logs,
+        "overrides": overrides,
+    }
+
+
+def generate_fairness_report_csv() -> str:
+    """Export Fairness Report (branch & CGPA band shortlist rates + audit overrides) to CSV."""
+    data = build_fairness_report()
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["SHORTLIST RATE BY BRANCH"])
+    writer.writerow(["Branch", "Total Applications", "Shortlisted+", "Shortlist Rate %"])
+    for row in data["branch_rates"]:
+        writer.writerow([row["branch"], row["total_apps"], row["shortlisted"], f"{row['rate_pct']}%"])
+
+    writer.writerow([])
+    writer.writerow(["SHORTLIST RATE BY CGPA BAND"])
+    writer.writerow(["CGPA Band", "Total Applications", "Shortlisted+", "Shortlist Rate %"])
+    for row in data["cgpa_bands"]:
+        writer.writerow([row["band"], row["total_apps"], row["shortlisted"], f"{row['rate_pct']}%"])
+
+    writer.writerow([])
+    writer.writerow(["AUDIT TRAIL & OVERRIDES"])
+    writer.writerow(["Timestamp", "User ID", "Action", "Entity", "Entity ID", "Before", "After"])
+    for log in data["audit_logs"]:
+        writer.writerow([
+            log.at.strftime("%Y-%m-%d %H:%M:%S") if log.at else "",
+            log.user_id or "",
+            log.action,
+            log.entity,
+            log.entity_id or "",
+            log.before or "",
+            log.after or "",
+        ])
+    return output.getvalue()

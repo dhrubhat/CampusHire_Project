@@ -9,9 +9,11 @@ from campushire.services.notification_service import notify_application_status_c
 ALLOWED_STATUSES = {
     "applied": "Applied",
     "shortlisted": "Shortlisted",
+    "interview": "Interview",
     "interview scheduled": "Interview Scheduled",
     "selected": "Selected",
     "rejected": "Rejected",
+    "withdrawn": "Withdrawn",
 }
 
 
@@ -75,10 +77,15 @@ def process_shortlist_csv(file_storage, opportunity, admin_user_id: int) -> Tupl
             skipped_items.append(f"{roll_no} (not an applicant)")
             continue
 
-        application.status = canonical_status
-        if remarks:
-            application.remarks = remarks[:255]
-        notify_application_status_change(application, opportunity.company.name)
+        from campushire.services.applicant_service import set_application_status
+
+        set_application_status(
+            application,
+            canonical_status,
+            remarks[:255] if remarks else None,
+            user_id=admin_user_id,
+            actor_label=opportunity.company.name,
+        )
         updated_count += 1
 
     log_entry = BulkImportLog(

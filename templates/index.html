@@ -2,37 +2,33 @@
 {% block title %}CampusHire | Online Internship & Placement Tracker{% endblock %}
 
 {% block content %}
-<section class="cp-hero p-4 p-lg-5 mb-5 shadow">
+<section class="cp-hero p-4 p-lg-5 mb-4">
     <div class="row align-items-center g-4">
         <div class="col-lg-8">
-            <span class="badge cp-hero-badge rounded-pill px-3 py-2 mb-3">
-                <i class="bi bi-stars me-1"></i>Unified Campus Recruitment Platform
-            </span>
-            <h1 class="display-5 fw-bold mb-3">
-                Connecting Students, Recruiters &amp; Placement Cells in One Portal
+            <h1 class="display-6 fw-semibold mb-3">
+                Campus internships and placements in one ledger
             </h1>
-            <p class="lead text-light text-opacity-75 mb-4">
-                Discover eligible internships and full-time roles with transparent criteria checks, manage company
-                hiring drives seamlessly, and track recruitment progress from application to offer.
+            <p class="text-muted mb-4" style="max-width: 58ch;">
+                Check rule-by-rule eligibility, submit ATS-scored resumes, manage company hiring drives, and track every application from shortlist to offer.
             </p>
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{{ url_for('auth.login_student') }}" class="btn btn-primary btn-lg fw-semibold px-4">
-                    <i class="bi bi-mortarboard me-2"></i>Student Portal
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <a href="{{ url_for('auth.login_student') }}" class="btn btn-primary px-4">
+                    Student Portal
                 </a>
-                <a href="{{ url_for('auth.login_recruiter') }}" class="btn btn-outline-light btn-lg px-4 rounded-pill">
-                    <i class="bi bi-building me-2"></i>Recruiter Portal
+                <a href="{{ url_for('auth.login_recruiter') }}" class="btn btn-outline-secondary px-4">
+                    Recruiter Portal
                 </a>
-                <a href="{{ url_for('auth.login_admin') }}" class="btn btn-outline-primary btn-lg px-4">
-                    <i class="bi bi-shield-check me-2"></i>Placement Cell
+                <a href="{{ url_for('auth.login_admin') }}" class="text-muted text-decoration-none small fw-medium">
+                    Placement Cell
                 </a>
-                <a href="{{ url_for('public.user_guide') }}" class="btn btn-warning btn-lg px-4 fw-bold">
-                    <i class="bi bi-journal-bookmark me-2"></i>User Guide &amp; Features
+                <a href="{{ url_for('public.user_guide') }}" class="text-muted text-decoration-none small fw-medium">
+                    User Guide
                 </a>
             </div>
         </div>
         <div class="col-lg-4">
             <div class="cp-snapshot-card p-4">
-                <h6 class="text-uppercase text-muted small fw-bold mb-3">Live Platform Snapshot</h6>
+                <h6 class="text-muted small fw-medium mb-3">Platform snapshot</h6>
                 <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-white border-opacity-10">
                     <span>Partner Companies</span>
                     <span class="fs-4 fw-bold text-white">{{ stats.companies }}</span>

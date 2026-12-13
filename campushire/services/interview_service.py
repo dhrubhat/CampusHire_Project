@@ -56,10 +56,20 @@ def schedule_interview_for_application(req: Request, application: Application) -
         venue=venue,
         notes=notes or None,
     )
+    from flask_login import current_user
+    from campushire.services.applicant_service import set_application_status
+
     db.session.add(sched)
-    application.status = "Interview Scheduled"
     slot_summary = f"{round_name}: {start_dt.strftime('%Y-%m-%d %H:%M')}–{end_dt.strftime('%H:%M')} @ {venue}"
-    notify_application_status_change(application, application.opportunity.company.name)
+    note_text = (f"{slot_summary}" + (f" ({notes})" if notes else ""))[:255]
+    actor_user = current_user if getattr(current_user, "is_authenticated", False) else None
+    set_application_status(
+        application,
+        "Interview Scheduled",
+        note=note_text,
+        user=actor_user,
+        actor_label=application.opportunity.company.name,
+    )
     db.session.commit()
     notify_interview_scheduled(
         application.student.user,
@@ -69,8 +79,5 @@ def schedule_interview_for_application(req: Request, application: Application) -
         end_dt,
         venue,
     )
-    application.remarks = f"{slot_summary}" + (f" ({notes})" if notes else "")
-    application.remarks = application.remarks[:255]
-    notify_application_status_change(application, application.opportunity.company.name)
-    db.session.commit()
+    return True, f"Scheduled {round_name} for {application.student.roll_no}: {slot_summary}."
     return True, f"Scheduled {round_name} for {application.student.roll_no} on {start_dt.strftime('%Y-%m-%d %H:%M')}."

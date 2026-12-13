@@ -205,3 +205,17 @@ def notify_interview_scheduled(
     )
     attachments = [("interview_invite.ics", ics_content.encode("utf-8"), "text", "calendar")]
     send_email_async(student_user.email, subject, body, attachments=attachments)
+
+
+def notify_recruiter_authorized(recruiter_user, company_name: str, officer_name: str) -> None:
+    """Notify a recruiter by email once a Placement Officer authorizes their account."""
+    if not recruiter_user or not recruiter_user.email:
+        return
+    subject = "CampusHire Recruiter Account Authorized"
+    body = (
+        f"Hi {recruiter_user.full_name},\n\n"
+        f"Your recruiter account for {company_name} has been authorized by the Placement Officer ({officer_name}).\n"
+        "You can now sign in to the CampusHire Recruiter Portal using your email and password or Google Sign-In.\n\n"
+        "Best regards,\nCampusHire Placement Cell"
+    )
+    send_email_async(recruiter_user.email, subject, body)

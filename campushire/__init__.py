@@ -52,6 +52,38 @@ def _ensure_student_profile_columns():
     if statements:
         db.session.commit()
 
+    if "opportunities" in tables:
+        existing_o = {col["name"] for col in inspector.get_columns("opportunities")}
+        o_stmts = []
+        if "result_deadline" not in existing_o:
+            o_stmts.append("ALTER TABLE opportunities ADD COLUMN result_deadline DATETIME")
+        if "drive_closed_at" not in existing_o:
+            o_stmts.append("ALTER TABLE opportunities ADD COLUMN drive_closed_at DATETIME")
+        for stmt in o_stmts:
+            db.session.execute(text(stmt))
+        if o_stmts:
+            db.session.commit()
+
+    if "applications" in tables:
+        existing_a = {col["name"] for col in inspector.get_columns("applications")}
+        a_stmts = []
+        if "resume_id" not in existing_a:
+            a_stmts.append("ALTER TABLE applications ADD COLUMN resume_id INTEGER")
+        if "follow_up_on" not in existing_a:
+            a_stmts.append("ALTER TABLE applications ADD COLUMN follow_up_on DATE")
+        if "private_note" not in existing_a:
+            a_stmts.append("ALTER TABLE applications ADD COLUMN private_note TEXT")
+        for stmt in a_stmts:
+            db.session.execute(text(stmt))
+        if a_stmts:
+            db.session.commit()
+
+    if "recruiter_profiles" in tables:
+        existing_r = {col["name"] for col in inspector.get_columns("recruiter_profiles")}
+        if "is_authorized" not in existing_r:
+            db.session.execute(text("ALTER TABLE recruiter_profiles ADD COLUMN is_authorized BOOLEAN NOT NULL DEFAULT 1"))
+            db.session.commit()
+
 
 def create_app(config_class=None):
     """Application Factory Pattern for CampusHire."""

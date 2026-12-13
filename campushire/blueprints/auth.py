@@ -51,6 +51,14 @@ def handle_role_login(expected_role: str):
             )
             return render_template("auth/login.html", active_portal=user.role)
 
+        if expected_role == "recruiter" and (not user.recruiter_profile or not user.recruiter_profile.is_authorized):
+            flash(
+                "Your recruiter account is pending Placement Officer authorization. "
+                "You will receive an email notification once approved.",
+                "warning",
+            )
+            return render_template("auth/login.html", active_portal="recruiter")
+
         session.permanent = True
         login_user(user, remember=True)
         session.permanent = True
@@ -214,11 +222,27 @@ def register_recruiter():
             user_id=user.id,
             company_id=company.id,
             designation=designation or "Talent Acquisition",
+            is_authorized=False,
         )
         db.session.add(recruiter_profile)
+        db.session.flush()
+
+        from campushire.services.notification_service import create_notification
+        admins = User.query.filter_by(role="admin").all()
+        for adm in admins:
+            create_notification(
+                user_id=adm.id,
+                category="recruiter_pending",
+                title=f"Recruiter Authorization Request: {full_name}",
+                message=f"{full_name} ({email}) from {company.name} is requesting access to the Recruiter Portal.",
+                action_url=url_for("admin.team_management"),
+            )
         db.session.commit()
 
-        flash("Recruiter account created! Sign in via the Recruiter Portal.", "success")
+        flash(
+            "Recruiter registration submitted! A Placement Officer has been notified and must authorize your account before you can sign in.",
+            "info",
+        )
         return redirect(url_for("auth.login_recruiter"))
 
     return render_template("auth/register_recruiter.html", companies=companies)
@@ -233,10 +257,18 @@ def _complete_google_login(email: str, full_name: str, google_id: str, portal: s
         if user.role != portal:
             portal_labels = {"student": "Student", "recruiter": "Recruiter", "admin": "Placement Officer"}
             flash(
-                f"This Google account belongs to the {portal_labels.get(user.role, user.role)} portal. "
-                f"Redirecting you to your {portal_labels.get(user.role, user.role)} dashboard.",
-                "info",
+                f"Access denied: this Google account is registered as a {portal_labels.get(user.role, user.role)}, "
+                f"not {portal_labels.get(portal, portal)}. Please sign in through the {portal_labels.get(user.role, user.role)} portal.",
+                "danger",
             )
+            return redirect(url_for("auth.login", portal=portal))
+        if portal == "recruiter" and (not user.recruiter_profile or not user.recruiter_profile.is_authorized):
+            flash(
+                "Your recruiter account is pending Placement Officer authorization. "
+                "You will receive an email once approved.",
+                "warning",
+            )
+            return redirect(url_for("auth.login", portal="recruiter"))
         if google_id and not user.google_id:
             user.google_id = google_id
             db.session.commit()
@@ -281,6 +313,8 @@ def _complete_google_login(email: str, full_name: str, google_id: str, portal: s
     session["login_time"] = datetime.now().isoformat()
     session["auth_provider"] = "google"
     flash(f"Signed in with Google as {user.full_name} ({user.email}).", "success")
+    if user.role == "student":
+        return redirect(url_for("student.profile"))
     return redirect_for_role(user.role)
 
 

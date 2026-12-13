@@ -80,4 +80,128 @@
         </div>
     </div>
 </div>
+
+<!-- Pending Recruiter Authorization Requests -->
+<div class="card border-warning shadow-sm mt-4" id="recruiter-access">
+    <div class="card-header bg-warning-subtle text-warning-emphasis py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-person-check-fill me-2"></i>Pending Recruiter Authorization Requests ({{ pending_recruiters|length if pending_recruiters is defined else 0 }})</h5>
+        <span class="badge bg-warning text-dark">Requires Approval</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Recruiter</th>
+                    <th>Email</th>
+                    <th>Company</th>
+                    <th>Designation</th>
+                    <th>Requested On</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec in (pending_recruiters or []) %}
+                <tr>
+                    <td class="fw-semibold">{{ rec.user.full_name }}</td>
+                    <td class="small">{{ rec.user.email }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ rec.company.name }}</span></td>
+                    <td class="small text-muted">{{ rec.designation }}</td>
+                    <td class="small text-muted">{{ rec.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td class="text-end">
+                        <form method="post" action="{{ url_for('admin.authorize_recruiter', rec_id=rec.id) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm btn-success fw-semibold">
+                                <i class="bi bi-check-circle me-1"></i>Authorize &amp; Email
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-3 text-muted">No pending recruiter authorization requests.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add & Authorize Recruiter + Authorized Recruiters List -->
+<div class="row g-4 mt-1">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-building-check me-2 text-success"></i>Authorize New Recruiter</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('admin.add_authorized_recruiter') }}" autocomplete="off">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <label class="form-label small fw-medium">Recruiter Name</label>
+                        <input type="text" name="full_name" class="form-control form-control-sm" placeholder="e.g. Riya Kapoor" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-medium">Work Email ID</label>
+                        <input type="email" name="email" class="form-control form-control-sm" placeholder="riya@company.com" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-medium">Company Name</label>
+                        <input type="text" name="company_name" class="form-control form-control-sm" list="companyList" placeholder="e.g. Google" required>
+                        <datalist id="companyList">
+                            {% for c in (companies or []) %}<option value="{{ c.name }}">{% endfor %}
+                        </datalist>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-medium">Designation</label>
+                        <input type="text" name="designation" class="form-control form-control-sm" value="Talent Acquisition">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Initial Password (min 6 chars)</label>
+                        <input type="password" name="password" class="form-control form-control-sm" minlength="6" required>
+                    </div>
+                    <button type="submit" class="btn btn-success btn-sm w-100 fw-semibold">
+                        <i class="bi bi-check2-circle me-1"></i>Add &amp; Authorize Recruiter
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold"><i class="bi bi-briefcase-fill me-2 text-primary"></i>Authorized Recruiters ({{ authorized_recruiters|length if authorized_recruiters is defined else 0 }})</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Recruiter</th>
+                            <th>Email</th>
+                            <th>Company</th>
+                            <th class="text-end">Access</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rec in (authorized_recruiters or []) %}
+                        <tr>
+                            <td class="fw-semibold">{{ rec.user.full_name }}</td>
+                            <td class="small text-muted">{{ rec.user.email }}</td>
+                            <td><span class="badge bg-light text-dark border">{{ rec.company.name }}</span></td>
+                            <td class="text-end">
+                                <form method="post" action="{{ url_for('admin.revoke_recruiter', rec_id=rec.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Revoke</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center py-3 text-muted">No authorized recruiters yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}

@@ -120,6 +120,11 @@
                         <div><i class="bi bi-clock me-1"></i>{{ s.start_time.strftime('%H:%M') }} &ndash; {{ s.end_time.strftime('%H:%M') }}</div>
                         <div><i class="bi bi-geo-alt me-1"></i>{{ s.venue }}</div>
                     </div>
+                    <div class="mt-2">
+                        <a href="{{ url_for('student.download_interview_ics', schedule_id=s.id) }}" class="btn btn-xs btn-outline-primary py-0 px-2">
+                            <i class="bi bi-calendar-plus me-1"></i>Add to Calendar (.ics)
+                        </a>
+                    </div>
                 </div>
             </div>
             {% endfor %}
@@ -161,6 +166,20 @@
                                     {{ item.remarks }}
                                 </div>
                             {% endif %}
+                            {% if item.status_history %}
+                                <div class="mt-2 pt-2 border-top" style="font-size: 0.72rem;">
+                                    <div class="fw-semibold text-primary mb-1"><i class="bi bi-clock-history me-1"></i>Timeline</div>
+                                    <div class="ps-2 border-start border-2 border-primary-subtle d-flex flex-column gap-1">
+                                        {% for h in item.status_history %}
+                                        <div>
+                                            <span class="fw-semibold text-dark">{{ h.status }}</span>
+                                            <span class="text-muted">({{ h.changed_at.strftime('%b %d, %H:%M') }})</span>
+                                            {% if h.note %}<div class="text-muted">{{ h.note }}</div>{% endif %}
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
                         </div>
                         {% else %}
                         <div class="text-center py-3 text-muted small">No drives in this stage</div>
@@ -187,8 +206,9 @@
                     <th>Type &amp; Tier</th>
                     <th>Package</th>
                     <th>Applied On</th>
+                    <th>Resume Used</th>
                     <th>Stage</th>
-                    <th>Placement Officer / Recruiter Remarks</th>
+                    <th>Placement Officer / Recruiter Remarks &amp; Follow-up</th>
                 </tr>
             </thead>
             <tbody>
@@ -207,6 +227,14 @@
                     <td>{{ app.opportunity.ctc_or_stipend }}</td>
                     <td>{{ app.applied_at.strftime('%Y-%m-%d') }}</td>
                     <td>
+                        {% if app.resume %}
+                            <div class="small fw-semibold">{{ app.resume.label }}</div>
+                            <span class="badge bg-primary-subtle text-primary border">ATS {{ app.resume.ats_score }}%</span>
+                        {% else %}
+                            <span class="text-muted small">Default</span>
+                        {% endif %}
+                    </td>
+                    <td>
                         {% set status_colors = {
                             'Applied': 'bg-secondary',
                             'Shortlisted': 'bg-info text-dark',
@@ -219,6 +247,30 @@
                             <span class="badge {{ status_colors.get(app.status, 'bg-secondary') }}">{{ app.status }}</span>
                             <span class="small text-muted ms-1">({{ process_label }})</span>
                         </div>
+                        {% if app.offer %}
+                        <div class="mt-2 p-2 rounded border bg-success-subtle small">
+                            <div class="fw-bold text-success-emphasis">
+                                Offer: {{ app.offer.status }} &bull; {{ app.offer.package }} ({{ app.offer.tier }})
+                            </div>
+                            {% if app.offer.joining_date %}
+                                <div class="text-muted">Joining: {{ app.offer.joining_date.strftime('%Y-%m-%d') }}</div>
+                            {% endif %}
+                            {% if app.offer.status == 'Offered' %}
+                            <div class="d-flex gap-1 mt-1">
+                                <form method="post" action="{{ url_for('student.respond_offer', offer_id=app.offer.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="decision" value="Accepted">
+                                    <button type="submit" class="btn btn-xs btn-success py-0 px-2">Accept Offer</button>
+                                </form>
+                                <form method="post" action="{{ url_for('student.respond_offer', offer_id=app.offer.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="decision" value="Declined">
+                                    <button type="submit" class="btn btn-xs btn-outline-danger py-0 px-2">Decline</button>
+                                </form>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endif %}
                         <div class="cp-step-track" aria-label="Application Progress">
                             {% if app.status == 'Rejected' %}
                                 <span class="cp-step-node rejected"></span>
@@ -250,6 +302,20 @@
                     </td>
                     <td class="text-muted small">
                         <div>{{ app.remarks or '—' }}</div>
+                        <form method="post" action="{{ url_for('student.update_application_note', app_id=app.id) }}" class="mt-2 p-2 rounded border bg-white">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="row g-1 align-items-center">
+                                <div class="col-auto">
+                                    <input type="date" name="follow_up_on" class="form-control form-control-sm" value="{{ app.follow_up_on.strftime('%Y-%m-%d') if app.follow_up_on else '' }}" title="Follow-up Reminder Date">
+                                </div>
+                                <div class="col">
+                                    <input type="text" name="private_note" class="form-control form-control-sm" value="{{ app.private_note or '' }}" placeholder="Private note...">
+                                </div>
+                                <div class="col-auto">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary py-0 px-2">Save</button>
+                                </div>
+                            </div>
+                        </form>
                         {% if app.status in ['Interview Scheduled', 'Selected'] %}
                         <form method="post" action="{{ url_for('student.submit_interview_feedback', app_id=app.id) }}" class="mt-2 p-2 rounded border bg-light-subtle">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

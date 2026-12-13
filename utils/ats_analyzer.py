@@ -230,3 +230,66 @@ def deserialize_ats_report(raw: str | None) -> dict[str, Any] | None:
         return json.loads(raw)
     except Exception:
         return None
+
+
+JOB_SKILL_LEXICON = [
+    "python", "java", "c++", "c", "javascript", "typescript", "sql", "mysql",
+    "postgresql", "mongodb", "flask", "django", "spring", "react", "angular",
+    "node.js", "docker", "kubernetes", "aws", "azure", "git", "linux", "rest",
+    "api", "microservices", "data structures", "algorithms", "machine learning",
+    "pandas", "numpy", "testing", "selenium", "ci/cd", "cloud", "figma",
+    "cybersecurity", "analytics", "excel", "tableau", "power bi",
+]
+
+
+def match_resume_to_job(
+    resume_text: str,
+    opportunity: Any,
+    declared_skills: str = "",
+) -> dict[str, Any]:
+    """
+    Compute deterministic keyword/skill match between a student's resume + declared skills
+    and an Opportunity's title + description.
+    Returns {score, matched_keywords, missing_keywords, top_three_improvements}.
+    """
+    job_blob = f"{getattr(opportunity, 'title', '')} {getattr(opportunity, 'description', '')}".lower()
+    resume_blob = f"{resume_text or ''} {declared_skills or ''}".lower()
+
+    required_skills = [kw for kw in JOB_SKILL_LEXICON if re.search(rf"\b{re.escape(kw)}\b", job_blob)]
+    if not required_skills:
+        # Fallback: extract meaningful 4+ char words from title/description
+        tokens = re.findall(r"\b[a-z]{4,}\b", job_blob)
+        stop = {"with", "that", "this", "from", "have", "will", "your", "team", "work", "role", "drive", "campus", "intern", "internship", "placement"}
+        seen = set()
+        for tok in tokens:
+            if tok not in stop and tok not in seen:
+                seen.add(tok)
+                required_skills.append(tok)
+            if len(required_skills) >= 6:
+                break
+
+    matched = [kw for kw in required_skills if re.search(rf"\b{re.escape(kw)}\b", resume_blob)]
+    missing = [kw for kw in required_skills if kw not in matched]
+
+    if required_skills:
+        score = int(round((len(matched) / len(required_skills)) * 100))
+    else:
+        score = 50 if resume_blob.strip() else 0
+
+    improvements: list[str] = []
+    for kw in missing[:2]:
+        improvements.append(f"Add project or coursework evidence for '{kw}'.")
+    if not (resume_text or "").strip():
+        improvements.append("Upload a machine-readable PDF/DOCX resume to boost match accuracy.")
+    elif len(improvements) < 3:
+        improvements.append("Quantify impact with metrics (latency, accuracy, users) in your bullet points.")
+    while len(improvements) < 3 and len(missing) > len(improvements):
+        kw = missing[len(improvements)]
+        improvements.append(f"Highlight '{kw}' in your Skills section.")
+
+    return {
+        "score": max(0, min(100, score)),
+        "matched_keywords": matched,
+        "missing_keywords": missing,
+        "top_three_improvements": improvements[:3],
+    }

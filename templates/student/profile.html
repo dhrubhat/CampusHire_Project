@@ -99,8 +99,12 @@
                             </select>
                             <div class="form-text">Used by the ATS Checker and Recruiters to align your resume with target drives.</div>
                         </div>
-                        <div class="col-12">
-                            <label class="form-label fw-medium">Upload Resume (<code>.pdf</code> or <code>.docx</code> only, max 2 MB)</label>
+                        <div class="col-md-5">
+                            <label class="form-label fw-medium">Resume Version Label</label>
+                            <input type="text" name="resume_label" class="form-control" maxlength="100" placeholder="e.g. Backend SDE v1">
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label fw-medium">Upload Resume (<code>.pdf</code> or <code>.docx</code> only, max 2 MB, up to 5 versions)</label>
                             <input type="file" name="resume" class="form-control" accept=".pdf,.docx">
                             {% if profile.resume_filename %}
                                 {% set v_stat = profile.resume_verification_status or 'Pending' %}
@@ -268,8 +272,76 @@
                 Upload a <code>.pdf</code> or <code>.docx</code> resume above and click <strong>Save Profile &amp; Resume</strong> to run the real-time ATS Resume Check visible to Recruiters and Placement Officers.
             </div>
         {% endif %}
+        {% if resumes %}
+        <div class="mt-3 pt-3 border-top">
+            <h6 class="small fw-bold text-uppercase text-muted mb-2">Saved Resume Versions ({{ resumes|length }}/5)</h6>
+            <div class="list-group list-group-flush">
+                {% for r in resumes %}
+                <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="fw-semibold small">{{ r.label }}</span>
+                        <span class="badge bg-primary-subtle text-primary border ms-2">ATS {{ r.ats_score }}%</span>
+                        <span class="text-muted small ms-2">{{ r.uploaded_at.strftime('%Y-%m-%d') }}</span>
+                    </div>
+                    <form method="post" action="{{ url_for('student.delete_resume_version', resume_id=r.id) }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2">Delete</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>
+
+<!-- What-If Eligibility Simulator (F2 - Read-only, never saves) -->
+{% if simulation is defined %}
+<div class="card border-info shadow-sm mt-4" id="what-if-simulator">
+    <div class="card-header bg-info-subtle text-info-emphasis py-2 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-sliders me-2"></i>What-If Eligibility Simulator</span>
+        <span class="badge bg-info text-dark">Read-Only &bull; Never Saved</span>
+    </div>
+    <div class="card-body">
+        <form method="get" action="{{ url_for('student.profile') }}#what-if-simulator" class="row g-3 align-items-end mb-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Simulated CGPA (Current: {{ '%.2f'|format(profile.cgpa) }})</label>
+                <input type="number" step="0.05" min="0" max="10" name="sim_cgpa" class="form-control form-control-sm" value="{{ '%.2f'|format(simulation.overrides.cgpa) }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Simulated Active Backlogs (Current: {{ profile.active_backlogs }})</label>
+                <input type="number" min="0" max="20" name="sim_backlogs" class="form-control form-control-sm" value="{{ simulation.overrides.active_backlogs }}">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-info btn-sm w-100 text-dark fw-semibold">
+                    <i class="bi bi-play-circle me-1"></i>Simulate Unlocked Drives
+                </button>
+            </div>
+        </form>
+        <div class="small text-muted mb-2">
+            Currently eligible for <strong>{{ simulation.currently_eligible|length }}</strong> drive(s).
+            Under simulated stats: <strong>{{ simulation.simulated_eligible|length }}</strong> drive(s) eligible
+            (<strong class="text-success">{{ simulation.unlocked|length }} newly unlocked</strong>).
+        </div>
+        {% if simulation.unlocked %}
+        <div class="list-group list-group-flush">
+            {% for item in simulation.unlocked %}
+            <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="fw-semibold">{{ item.opportunity.company.name }} &mdash; {{ item.opportunity.title }}</span>
+                    <span class="badge bg-success-subtle text-success ms-2">Unlocks!</span>
+                    <div class="small text-muted">Min CGPA {{ item.opportunity.min_cgpa }}, Max Backlogs {{ item.opportunity.max_backlogs }}</div>
+                </div>
+                <span class="badge bg-light text-dark border">{{ item.opportunity.ctc_or_stipend }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="small text-muted">No additional drives unlock with these simulated values. Try raising CGPA or setting backlogs to 0.</div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
 <script>
     (function () {
         const sel = document.getElementById("branchSelect");

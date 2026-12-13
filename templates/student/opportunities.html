@@ -197,14 +197,44 @@
                     </div>
                 </div>
 
+                {% if opp.job_match is defined %}
+                <div class="mb-3 p-2 rounded-3 border bg-light-subtle small">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-semibold text-dark"><i class="bi bi-stars text-primary me-1"></i>Job-Match Score</span>
+                        <span class="badge {{ 'bg-success' if opp.job_match.score >= 70 else ('bg-warning text-dark' if opp.job_match.score >= 40 else 'bg-secondary') }}">
+                            {{ opp.job_match.score }}%
+                        </span>
+                    </div>
+                    {% if opp.job_match.missing_keywords %}
+                    <div class="text-muted">
+                        <strong>Skill Gap:</strong> {{ opp.job_match.missing_keywords[:5]|join(', ') }}
+                    </div>
+                    {% endif %}
+                    {% if opp.job_match.top_three_improvements %}
+                    <ul class="mb-0 ps-3 mt-1 text-muted" style="font-size: 0.78rem;">
+                        {% for tip in opp.job_match.top_three_improvements %}
+                        <li>{{ tip }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+                {% endif %}
+
                 <div class="mt-auto pt-3 border-top d-flex justify-content-end">
                     {% if not opp.is_open %}
                         <button class="btn btn-secondary btn-sm" disabled>Drive Closed</button>
                     {% elif opp.already_applied %}
                         <a href="{{ url_for('student.applications') }}" class="btn btn-outline-primary btn-sm">View Application Status</a>
                     {% elif opp.is_eligible %}
-                        <form method="post" action="{{ url_for('student.apply', opp_id=opp.id) }}">
+                        <form method="post" action="{{ url_for('student.apply', opp_id=opp.id) }}" class="d-flex flex-wrap gap-2 align-items-center">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            {% if resumes %}
+                            <select name="resume_id" class="form-select form-select-sm" style="width: auto; max-width: 210px;" title="Select Resume Version">
+                                {% for r in resumes %}
+                                    <option value="{{ r.id }}">{{ r.label }} (ATS {{ r.ats_score }}%)</option>
+                                {% endfor %}
+                            </select>
+                            {% endif %}
                             <button type="submit" class="btn btn-success btn-sm px-3 fw-semibold">
                                 <i class="bi bi-send me-1"></i>Apply Now
                             </button>

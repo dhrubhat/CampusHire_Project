@@ -4,12 +4,20 @@ from datetime import date, datetime, time, timedelta
 from app import app
 from models import (
     Application,
+    ApplicationStatusHistory,
+    AuditLog,
     Company,
     DriveSchedule,
     InterviewSchedule,
     Notification,
+    Offer,
     Opportunity,
+    PlacementPolicy,
+    Query,
+    QueryReply,
     RecruiterProfile,
+    Resume,
+    ShortlistVersion,
     StudentProfile,
     User,
     db,
@@ -447,6 +455,145 @@ def seed_database():
                 action_url=f"/recruiter/opportunities/{opportunities[3].id}/applicants",
             ),
         ])
+
+        # 10. CampusHire v2 Demo Data (Policy, 15 Students, Overdue Drive, Revised Shortlist, Offers, Clashes, Queries)
+        db.session.add(
+            PlacementPolicy(
+                max_offers_per_student=2,
+                upgrade_multiplier=2.0,
+                allow_higher_tier_only=True,
+                updated_by=admin.id,
+            )
+        )
+
+        # Set result_deadlines on opportunities (make Accenture Cybersecurity overdue)
+        for idx, opp in enumerate(opportunities):
+            if idx == 2:
+                opp.result_deadline = datetime.utcnow() - timedelta(days=2)
+            else:
+                opp.result_deadline = datetime.combine(opp.deadline + timedelta(days=5), time(18, 0))
+
+        # Add Resume versions for initial 6 students
+        for sp in student_profiles:
+            if sp.resume_filename:
+                db.session.add(
+                    Resume(
+                        student_id=sp.id,
+                        label="Primary Resume v1",
+                        file_path=sp.resume_filename,
+                        ats_score=sp.ats_score,
+                        ats_feedback=sp.ats_feedback,
+                    )
+                )
+
+        # Add 9 more students (total 15) with varied CGPA and backlogs
+        extra_students = [
+            ("Rohan Verma", "rohan.verma@example.com", "22CS107", "CSE", 7.4, 2026, 1, "Python, SQL"),
+            ("Ananya Singh", "ananya.singh@example.com", "22IT108", "IT", 9.1, 2026, 0, "Java, Spring Boot, AWS"),
+            ("Vikram Patel", "vikram.patel@example.com", "22EC109", "ECE", 6.8, 2026, 2, "Embedded C, IoT"),
+            ("Meera Nair", "meera.nair@example.com", "22CS110", "CSE", 8.2, 2026, 0, "React, TypeScript, Node.js"),
+            ("Arjun Mehta", "arjun.mehta@example.com", "22ME111", "MECH", 7.9, 2026, 0, "AutoCAD, SolidWorks, Python"),
+            ("Divya Krishnan", "divya.k@example.com", "22CS112", "CSE", 8.6, 2026, 0, "Python, Machine Learning, SQL"),
+            ("Siddharth Joshi", "sid.joshi@example.com", "22IT113", "IT", 7.1, 2026, 1, "HTML, CSS, JavaScript"),
+            ("Neha Kulkarni", "neha.k@example.com", "22CS114", "CSE", 9.3, 2026, 0, "Python, Docker, Kubernetes, AWS"),
+            ("Kabir Sharma", "kabir.s@example.com", "22EC115", "ECE", 8.0, 2026, 0, "C++, Algorithms, Linux"),
+        ]
+        extra_profiles = []
+        for name, email, roll, branch, cgpa, gy, backlogs, skills in extra_students:
+            u = User(full_name=name, email=email, role="student")
+            u.set_password("Student@123")
+            db.session.add(u)
+            db.session.flush()
+            sp = StudentProfile(
+                user_id=u.id,
+                roll_no=roll,
+                branch=branch,
+                cgpa=cgpa,
+                graduation_year=gy,
+                active_backlogs=backlogs,
+                skills=skills,
+                resume_filename=student_profiles[0].resume_filename,
+                resume_verification_status="Verified",
+                ats_score=78,
+                ats_status="ATS Friendly",
+            )
+            db.session.add(sp)
+            db.session.flush()
+            extra_profiles.append(sp)
+
+        # Ensure every status is represented + 2x rule demo (extra_profiles[1] has a 6.0 LPA Regular offer)
+        reg_opp = Opportunity(
+            company_id=companies["Deloitte"].id,
+            title="Junior Systems Associate",
+            drive_type="Placement",
+            drive_tier="Regular",
+            ctc_or_stipend="6.0 LPA",
+            ctc_lpa=6.0,
+            description="Full-time associate role requiring SQL and Python.",
+            min_cgpa=6.5,
+            eligible_branches="ALL",
+            eligible_grad_year=2026,
+            max_backlogs=0,
+            deadline=today + timedelta(days=15),
+            result_deadline=datetime.combine(today + timedelta(days=20), time(18, 0)),
+            is_open=True,
+        )
+        db.session.add(reg_opp)
+        db.session.flush()
+
+        placed_app = Application(
+            student_id=extra_profiles[1].id,
+            opportunity_id=reg_opp.id,
+            status="Selected",
+            remarks="Regular offer 6.0 LPA — triggers 2x rule for < 12 LPA drives",
+        )
+        rejected_app = Application(
+            student_id=extra_profiles[3].id,
+            opportunity_id=opportunities[2].id,
+            status="Rejected",
+            remarks="Did not clear round 1 cutoff",
+        )
+        db.session.add_all([placed_app, rejected_app])
+        db.session.flush()
+
+        # Offers
+        db.session.add_all([
+            Offer(application_id=apps[4].id, tier="Super-Dream", package=opportunities[4].ctc_or_stipend, ctc_lpa=opportunities[4].ctc_lpa, status="Offered"),
+            Offer(application_id=placed_app.id, tier="Regular", package="6.0 LPA", ctc_lpa=6.0, status="Accepted"),
+        ])
+
+        # ShortlistVersion v1 & v2 on opportunities[0]
+        db.session.add_all([
+            ShortlistVersion(opportunity_id=opportunities[0].id, version_no=1, published_by=recruiter_users["Microsoft"].id, summary="Initial shortlist v1"),
+            ShortlistVersion(opportunity_id=opportunities[0].id, version_no=2, published_by=recruiter_users["Microsoft"].id, change_reason="Added tie-breaker candidates with verified resumes", summary="Revised shortlist v2"),
+        ])
+
+        # ApplicationStatusHistory for apps[0..5]
+        for a in apps:
+            db.session.add(ApplicationStatusHistory(application_id=a.id, status="Applied", note="Application submitted", changed_by=a.student.user_id))
+            if a.status != "Applied":
+                db.session.add(ApplicationStatusHistory(application_id=a.id, status=a.status, note=a.remarks, changed_by=admin.id))
+
+        # Clashing InterviewSchedule for Sneha Iyer (apps[1])
+        db.session.add(
+            InterviewSchedule(
+                application_id=apps[1].id,
+                round_name="HR & Culture Round (Clashing Slot)",
+                start_time=datetime.combine(tomorrow, time(11, 30)),
+                end_time=datetime.combine(tomorrow, time(12, 30)),
+                venue="Room 204",
+                notes="Intentional clash demo slot",
+            )
+        )
+
+        # Sample AuditLog & Query/FAQ
+        db.session.add(
+            AuditLog(user_id=admin.id, action="update_policy", entity="PlacementPolicy", entity_id=1, after='{"max_offers_per_student": 2, "upgrade_multiplier": 2.0}')
+        )
+        q_demo = Query(student_id=student_profiles[0].id, subject="How does the 2x upgrade rule work?", message="If I hold a 6 LPA Regular offer, what package unlocks?", status="Answered", visibility="public")
+        db.session.add(q_demo)
+        db.session.flush()
+        db.session.add(QueryReply(query_id=q_demo.id, user_id=admin.id, message="You can apply to higher-tier drives offering at least 2x your current CTC (12.0 LPA or more)."))
 
         db.session.commit()
 

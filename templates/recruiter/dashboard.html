@@ -60,6 +60,63 @@
     </div>
 </div>
 
+{% if overdue_opportunities %}
+<div class="alert alert-danger shadow-sm mb-4">
+    <div class="fw-bold mb-1"><i class="bi bi-alarm-fill me-2"></i>Overdue Result Deadlines ({{ overdue_opportunities|length }})</div>
+    <ul class="mb-0 small">
+        {% for opp in overdue_opportunities %}
+        <li>
+            <strong>{{ opp.title }}</strong> — Result deadline was {{ opp.result_deadline.strftime('%Y-%m-%d %H:%M') }}.
+            <a href="{{ url_for('recruiter.applicants', opp_id=opp.id) }}" class="fw-semibold">Review Applicants</a>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if offers %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-award-fill text-success me-2"></i>Offer-to-Joining Tracker</h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Student</th>
+                    <th>Role</th>
+                    <th>Package</th>
+                    <th>Status</th>
+                    <th>Joining Date &amp; Update</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in offers %}
+                <tr>
+                    <td class="fw-semibold">{{ o.application.student.user.full_name }} ({{ o.application.student.roll_no }})</td>
+                    <td>{{ o.application.opportunity.title }}</td>
+                    <td>{{ o.package }} ({{ o.tier }})</td>
+                    <td><span class="badge bg-info text-dark">{{ o.status }}</span></td>
+                    <td>
+                        <form method="post" action="{{ url_for('recruiter.update_offer_joining', offer_id=o.id) }}" class="d-flex gap-2 align-items-center">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="date" name="joining_date" class="form-control form-control-sm" value="{{ o.joining_date.strftime('%Y-%m-%d') if o.joining_date else '' }}" style="max-width: 145px;">
+                            <select name="status" class="form-select form-select-sm" style="max-width: 130px;">
+                                {% for st in ['Offered', 'Accepted', 'Declined', 'Joined', 'Delayed'] %}
+                                <option value="{{ st }}" {{ 'selected' if o.status == st else '' }}>{{ st }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Update</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
 {% if recent_notifications %}
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">

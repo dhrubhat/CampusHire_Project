@@ -47,6 +47,13 @@ def opportunities():
     has_academic_profile = bool(profile.cgpa and profile.cgpa > 0.0 and profile.roll_no and profile.branch)
     profile_incomplete = not (has_resume and has_academic_profile)
 
+    from utils.ats_analyzer import extract_text_from_resume, match_resume_to_job
+    resume_text = ""
+    if profile.resume_filename:
+        r_path = os.path.join(current_app.config["UPLOAD_FOLDER"], profile.resume_filename)
+        if os.path.exists(r_path):
+            resume_text = extract_text_from_resume(r_path)
+
     opportunity_cards = []
     for opp in all_opps:
         if drive_filter in {"Internship", "Placement"} and opp.drive_type != drive_filter:
@@ -67,6 +74,8 @@ def opportunities():
         if eligible_only and not (is_eligible and opp.is_open):
             continue
 
+        job_match = match_resume_to_job(resume_text, opp, declared_skills=profile.skills or "")
+
         opportunity_cards.append({
             "id": opp.id,
             "company_name": opp.company.name,
@@ -85,6 +94,7 @@ def opportunities():
             "application_status": app_status,
             "is_eligible": is_eligible,
             "eligibility_checks": checks,
+            "job_match": job_match,
         })
 
     return render_template(
@@ -101,6 +111,7 @@ def opportunities():
         company_filter=company_filter,
         status_filter=status_filter,
         eligible_only=eligible_only,
+        resumes=profile.resumes,
     )
 
 
@@ -131,8 +142,33 @@ def apply(opp_id):
         flash("You do not meet the eligibility criteria for this drive.", "danger")
         return redirect(url_for("student.opportunities"))
 
-    application = Application(student_id=profile.id, opportunity_id=opp.id, status="Applied")
+    resume_id_raw = request.form.get("resume_id", "").strip()
+    selected_resume_id = None
+    if resume_id_raw.isdigit():
+        from campushire.models import Resume
+        res_obj = Resume.query.filter_by(id=int(resume_id_raw), student_id=profile.id).first()
+        if res_obj:
+            selected_resume_id = res_obj.id
+    elif profile.resumes:
+        selected_resume_id = profile.resumes[0].id
+
+    from campushire.models import ApplicationStatusHistory
+    application = Application(
+        student_id=profile.id,
+        opportunity_id=opp.id,
+        resume_id=selected_resume_id,
+        status="Applied",
+    )
     db.session.add(application)
+    db.session.flush()
+    db.session.add(
+        ApplicationStatusHistory(
+            application_id=application.id,
+            status="Applied",
+            note="Application submitted",
+            changed_by=current_user.id,
+        )
+    )
     db.session.commit()
     notify_new_application(application)
     notify_application_receipt(current_user, opp)
@@ -170,15 +206,134 @@ def submit_interview_feedback(app_id):
     return redirect(url_for("student.applications"))
 
 
+@student_bp.route("/student/interviews/<int:schedule_id>/ics")
+@student_required
+def download_interview_ics(schedule_id):
+    from flask import Response
+    from campushire.models import InterviewSchedule
+    from utils.scheduler import generate_interview_ics
+
+    profile = current_user.student_profile
+    sched = db.session.get(InterviewSchedule, schedule_id)
+    if not sched or sched.application.student_id != profile.id:
+        abort(404)
+
+    opp = sched.application.opportunity
+    ics_content = generate_interview_ics(
+        title=opp.title,
+        company_name=opp.company.name,
+        round_name=sched.round_name,
+        start_time=sched.start_time,
+        end_time=sched.end_time,
+        venue=sched.venue,
+        description=sched.notes or "",
+    )
+    return Response(
+        ics_content,
+        mimetype="text/calendar",
+        headers={"Content-Disposition": f"attachment; filename=interview_{sched.id}.ics"},
+    )
+
+
+@student_bp.route("/student/applications/<int:app_id>/note", methods=["POST"])
+@student_required
+def update_application_note(app_id):
+    profile = current_user.student_profile
+    app_row = Application.query.filter_by(id=app_id, student_id=profile.id).first()
+    if not app_row:
+        abort(404)
+    follow_up_raw = request.form.get("follow_up_on", "").strip()
+    private_note = request.form.get("private_note", "").strip()
+    if follow_up_raw:
+        from datetime import datetime
+        try:
+            app_row.follow_up_on = datetime.strptime(follow_up_raw, "%Y-%m-%d").date()
+        except ValueError:
+            flash("Invalid follow-up date format.", "danger")
+            return redirect(url_for("student.applications"))
+    else:
+        app_row.follow_up_on = None
+    app_row.private_note = private_note or None
+    db.session.commit()
+    flash("Application note and follow-up reminder saved.", "success")
+    return redirect(url_for("student.applications"))
+
+
+@student_bp.route("/student/offers/<int:offer_id>/respond", methods=["POST"])
+@student_required
+def respond_offer(offer_id):
+    from campushire.models import Offer
+    from utils.policy import evaluate_offer_policy, get_active_policy, get_effective_ctc_lpa
+
+    profile = current_user.student_profile
+    offer = db.session.get(Offer, offer_id)
+    if not offer or offer.application.student_id != profile.id:
+        abort(404)
+
+    decision = request.form.get("decision", "").strip()
+    if decision not in {"Accepted", "Declined"}:
+        flash("Invalid offer response.", "danger")
+        return redirect(url_for("student.applications"))
+
+    if decision == "Accepted":
+        opp = offer.application.opportunity
+        if opp.drive_type == "Placement":
+            policy = get_active_policy()
+            max_offers = int(getattr(policy, "max_offers_per_student", 2) or 2)
+            accepted_offers = [
+                a.offer
+                for a in Application.query.filter_by(student_id=profile.id).all()
+                if a.offer and a.offer.id != offer.id and a.offer.status in {"Accepted", "Joined"}
+                and a.opportunity.drive_type == "Placement"
+            ]
+            if len(accepted_offers) >= max_offers:
+                flash(
+                    f"Cannot accept offer: maximum limit of {max_offers} accepted placement offer(s) reached.",
+                    "danger",
+                )
+                return redirect(url_for("student.applications"))
+
+            # Also check offer-cap / upgrade multiplier against other accepted offers
+            best_existing = max(
+                (o.ctc_lpa or get_effective_ctc_lpa(o.application.opportunity) for o in accepted_offers),
+                default=0.0,
+            )
+            multiplier = float(getattr(policy, "upgrade_multiplier", 2.0) or 2.0)
+            target_ctc = offer.ctc_lpa or get_effective_ctc_lpa(opp)
+            if accepted_offers and best_existing > 0 and target_ctc < round(best_existing * multiplier, 2):
+                flash(
+                    f"Cannot accept offer: campus {multiplier:g}x rule requires >= {best_existing * multiplier:.2f} LPA.",
+                    "danger",
+                )
+                return redirect(url_for("student.applications"))
+
+    offer.status = decision
+    db.session.commit()
+    flash(f"Offer {decision.lower()} successfully.", "success")
+    return redirect(url_for("student.applications"))
+
+
 @student_bp.route("/student/applications")
 @student_required
 def applications():
+    from utils.scheduler import notify_follow_up_reminders
+    notify_follow_up_reminders()
+
     profile = current_user.student_profile
-    apps = (
+    status_filter = request.args.get("status", "ALL").strip()
+    resume_filter = request.args.get("resume_id", "ALL").strip()
+
+    all_apps = (
         Application.query.filter_by(student_id=profile.id)
         .order_by(Application.updated_at.desc(), Application.applied_at.desc())
         .all()
     )
+    apps = all_apps
+    if status_filter != "ALL":
+        apps = [a for a in apps if a.status == status_filter]
+    if resume_filter != "ALL" and resume_filter.isdigit():
+        rid = int(resume_filter)
+        apps = [a for a in apps if a.resume_id == rid]
 
     pipeline_columns = [
         {"key": "Applied", "label": "Applied", "badge": "bg-secondary", "apps": []},
@@ -221,7 +376,24 @@ def applications():
         status_summary=status_summary,
         recent_notifications=recent_notifications,
         profile=profile,
+        resumes=profile.resumes,
+        status_filter=status_filter,
+        resume_filter=resume_filter,
     )
+
+
+@student_bp.route("/student/resumes/<int:resume_id>/delete", methods=["POST"])
+@student_required
+def delete_resume_version(resume_id):
+    from campushire.models import Resume
+    profile = current_user.student_profile
+    res = Resume.query.filter_by(id=resume_id, student_id=profile.id).first()
+    if not res:
+        abort(404)
+    db.session.delete(res)
+    db.session.commit()
+    flash(f"Removed resume version '{res.label}'.", "info")
+    return redirect(url_for("student.profile"))
 
 
 @student_bp.route("/student/profile", methods=["GET", "POST"])
@@ -234,12 +406,28 @@ def profile():
     ats_report = deserialize_ats_report(student_prof.ats_feedback)
 
     def _render_profile():
+        from utils.eligibility import simulate
+        try:
+            sim_cgpa = float(request.args.get("sim_cgpa", min(10.0, round(student_prof.cgpa + 0.5, 2))))
+        except ValueError:
+            sim_cgpa = min(10.0, round(student_prof.cgpa + 0.5, 2))
+        try:
+            sim_backlogs = max(0, int(request.args.get("sim_backlogs", 0)))
+        except ValueError:
+            sim_backlogs = 0
+
+        simulation = simulate(
+            student_prof,
+            overrides={"cgpa": sim_cgpa, "active_backlogs": sim_backlogs},
+        )
         return render_template(
             "student/profile.html",
             profile=student_prof,
             readiness=readiness,
             companies=companies,
             ats_report=ats_report,
+            simulation=simulation,
+            resumes=student_prof.resumes,
         )
 
     if request.method == "POST":
@@ -284,6 +472,10 @@ def profile():
         resume_uploaded_now = False
         resume_file = request.files.get("resume")
         if resume_file and resume_file.filename:
+            from campushire.models import Resume
+            if len(student_prof.resumes) >= 5:
+                flash("Resume limit reached (max 5 versions). Delete an older resume version first.", "warning")
+                return _render_profile()
             if not allowed_resume_file(resume_file.filename):
                 flash("Invalid resume format. Only .pdf and .docx files are allowed.", "danger")
                 return _render_profile()
@@ -293,17 +485,26 @@ def profile():
             save_path = os.path.join(current_app.config["UPLOAD_FOLDER"], unique_name)
             resume_file.save(save_path)
 
-            if student_prof.resume_filename:
-                old_path = os.path.join(current_app.config["UPLOAD_FOLDER"], student_prof.resume_filename)
-                if os.path.exists(old_path):
-                    os.remove(old_path)
-
             student_prof.resume_filename = unique_name
             student_prof.resume_verification_status = "Pending"
             student_prof.resume_verified_by = None
             student_prof.resume_verified_notes = None
             student_prof.resume_verified_at = None
             resume_uploaded_now = True
+
+            target_comp = db.session.get(Company, target_company_id) if target_company_id else None
+            target_kw = [target_comp.name] if target_comp else []
+            ver_report = analyze_resume_ats(save_path, declared_skills=skills, target_keywords=target_kw)
+            label = request.form.get("resume_label", "").strip() or safe_name
+            db.session.add(
+                Resume(
+                    student_id=student_prof.id,
+                    label=label[:100],
+                    file_path=unique_name,
+                    ats_score=ver_report["score"],
+                    ats_feedback=serialize_ats_report(ver_report),
+                )
+            )
 
         student_prof.roll_no = roll_no
         student_prof.branch = branch
@@ -367,8 +568,65 @@ def download_resume(student_id):
     if not st_profile or not st_profile.resume_filename:
         abort(404)
 
+    if is_authorized_recruiter:
+        from campushire.services.audit_service import log_audit_event
+        log_audit_event(
+            user_id=current_user.id,
+            action="download_resume",
+            entity="StudentProfile",
+            entity_id=st_profile.id,
+            after={"roll_no": st_profile.roll_no, "file": st_profile.resume_filename},
+            commit=True,
+        )
+
     return send_from_directory(
         current_app.config["UPLOAD_FOLDER"],
         st_profile.resume_filename,
         as_attachment=True,
     )
+
+
+@student_bp.route("/student/queries", methods=["GET", "POST"])
+@student_required
+def queries():
+    from campushire.models import Query
+    profile = current_user.student_profile
+    if request.method == "POST":
+        subject = request.form.get("subject", "").strip()
+        message = request.form.get("message", "").strip()
+        if not subject or not message:
+            flash("Subject and message are required.", "danger")
+            return redirect(url_for("student.queries"))
+        q = Query(
+            student_id=profile.id,
+            subject=subject[:150],
+            message=message,
+            status="Open",
+            visibility="private",
+        )
+        db.session.add(q)
+        db.session.flush()
+
+        from campushire.models import User
+        from campushire.services.notification_service import create_notification
+
+        admins = User.query.filter_by(role="admin").all()
+        for adm in admins:
+            create_notification(
+                user_id=adm.id,
+                category="student_query",
+                title=f"New Student Query: {subject[:100]}",
+                message=f"{current_user.full_name} ({profile.roll_no}) asked: {message[:180]}",
+                action_url=url_for("admin.queries"),
+            )
+
+        db.session.commit()
+        flash("Your query has been submitted to the Placement Cell.", "success")
+        return redirect(url_for("student.queries"))
+
+    my_queries = (
+        Query.query.filter_by(student_id=profile.id)
+        .order_by(Query.created_at.desc())
+        .all()
+    )
+    return render_template("student/queries.html", queries=my_queries, profile=profile)

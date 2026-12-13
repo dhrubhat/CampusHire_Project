@@ -161,3 +161,108 @@ def generate_interview_ics(
         "END:VCALENDAR",
     ]
     return "\r\n".join(lines) + "\r\n"
+
+
+def get_overdue_result_opportunities(now: Optional[datetime] = None) -> List[Opportunity]:
+    """Return open/unclosed opportunities whose result_deadline has passed with undecided applicants."""
+    ref = now or datetime.utcnow()
+    # Normalize naive vs aware comparison safely
+    ref_naive = ref.replace(tzinfo=None) if getattr(ref, "tzinfo", None) else ref
+    candidates = Opportunity.query.filter(
+        Opportunity.result_deadline.isnot(None),
+        Opportunity.drive_closed_at.is_(None),
+    ).all()
+
+    overdue: List[Opportunity] = []
+    final_statuses = {"Selected", "Rejected", "Withdrawn"}
+    for opp in candidates:
+        dl = opp.result_deadline
+        dl_naive = dl.replace(tzinfo=None) if getattr(dl, "tzinfo", None) else dl
+        if dl_naive < ref_naive:
+            has_open = any(a.status not in final_statuses for a in opp.applications)
+            if has_open:
+                overdue.append(opp)
+    return overdue
+
+
+def notify_overdue_result_deadlines(now: Optional[datetime] = None) -> int:
+    """Create 'overdue results' notifications for admins and recruiters if not already sent today."""
+    from campushire.extensions import db
+    from campushire.models import Notification, RecruiterProfile, User
+    from campushire.services.notification_service import create_notification
+
+    overdue_opps = get_overdue_result_opportunities(now=now)
+    if not overdue_opps:
+        return 0
+
+    admins = User.query.filter_by(role="admin").all()
+    created = 0
+    for opp in overdue_opps:
+        title = f"Overdue Results: {opp.company.name} — {opp.title}"
+        message = (
+            f"Result deadline ({opp.result_deadline.strftime('%Y-%m-%d %H:%M')}) has passed "
+            f"with undecided applicants."
+        )
+        for admin in admins:
+            exists = Notification.query.filter_by(
+                user_id=admin.id, category="overdue_results", title=title[:140]
+            ).first()
+            if not exists:
+                create_notification(
+                    user_id=admin.id,
+                    category="overdue_results",
+                    title=title,
+                    message=message,
+                    action_url=f"/admin/opportunities/{opp.id}/applicants",
+                )
+                created += 1
+
+        recruiters = RecruiterProfile.query.filter_by(company_id=opp.company_id).all()
+        for rec in recruiters:
+            exists = Notification.query.filter_by(
+                user_id=rec.user_id, category="overdue_results", title=title[:140]
+            ).first()
+            if not exists:
+                create_notification(
+                    user_id=rec.user_id,
+                    category="overdue_results",
+                    title=title,
+                    message=message,
+                    action_url=f"/recruiter/opportunities/{opp.id}/applicants",
+                )
+                created += 1
+
+    if created:
+        db.session.commit()
+    return created
+
+
+def notify_follow_up_reminders(today_date: Optional[date] = None) -> int:
+    """Send in-app reminders for applications whose follow_up_on is today."""
+    from campushire.extensions import db
+    from campushire.models import Notification
+    from campushire.services.notification_service import create_notification
+
+    target_day = today_date or date.today()
+    due_apps = Application.query.filter(Application.follow_up_on == target_day).all()
+    created = 0
+    for app_item in due_apps:
+        title = f"Follow-up Reminder: {app_item.opportunity.company.name}"
+        exists = Notification.query.filter_by(
+            user_id=app_item.student.user_id,
+            category="follow_up_reminder",
+            title=title[:140],
+        ).first()
+        if not exists:
+            note_snip = f" Note: {app_item.private_note[:100]}" if app_item.private_note else ""
+            create_notification(
+                user_id=app_item.student.user_id,
+                category="follow_up_reminder",
+                title=title,
+                message=f"Follow up on your '{app_item.opportunity.title}' application today.{note_snip}",
+                action_url="/student/applications",
+            )
+            created += 1
+    if created:
+        db.session.commit()
+    return created

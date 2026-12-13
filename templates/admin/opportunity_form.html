@@ -57,9 +57,15 @@
                         <input type="text" name="eligible_branches" class="form-control" value="{{ opportunity.eligible_branches }}" required>
                         <div class="form-text">Comma-separated course/branch codes (e.g. <code>BTech, MCA, BCom</code>), or <code>ALL</code></div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Deadline</label>
-                        <input type="date" name="deadline" class="form-control" value="{{ opportunity.deadline.strftime('%Y-%m-%d') }}" required>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Application Deadline</label>
+                            <input type="date" name="deadline" class="form-control" value="{{ opportunity.deadline.strftime('%Y-%m-%d') }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Result Deadline</label>
+                            <input type="datetime-local" name="result_deadline" class="form-control" value="{{ opportunity.result_deadline.strftime('%Y-%m-%dT%H:%M') if opportunity.result_deadline else '' }}" required>
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Description</label>

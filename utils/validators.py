@@ -18,3 +18,13 @@ def is_valid_email_format(email: str) -> bool:
     if not email:
         return False
     return bool(re.match(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", email.strip()))
+
+
+def validate_shortlist_reason(version_no: int, change_reason: str | None) -> tuple[bool, str]:
+    """Require a non-empty change_reason when publishing shortlist version 2 or later."""
+    cleaned = (change_reason or "").strip()
+    if version_no >= 2 and not cleaned:
+        return False, "A reason is required when publishing a revised shortlist (v2+)."
+    if len(cleaned) > 255:
+        return False, "Change reason must be 255 characters or fewer."
+    return True, cleaned

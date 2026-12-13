@@ -13,9 +13,9 @@
 </head>
 <body class="d-flex flex-column min-vh-100">
     <nav class="navbar navbar-expand-lg navbar-dark cp-navbar sticky-top">
-        <div class="container-fluid px-lg-4 d-flex align-items-center">
+        <div class="container-fluid px-3 px-xl-4 d-flex align-items-center gap-2">
             <!-- Left Branding & Drawer Trigger -->
-            <div class="d-flex align-items-center gap-2 me-3">
+            <div class="d-flex align-items-center gap-2 me-2 flex-shrink-0">
                 <button class="btn cp-drawer-btn d-flex align-items-center justify-content-center p-0 text-white" type="button" data-bs-toggle="offcanvas" data-bs-target="#navDrawer" aria-controls="navDrawer" title="Quick Navigation Menu">
                     <i class="bi bi-list fs-4"></i>
                 </button>
@@ -25,13 +25,13 @@
                 </a>
             </div>
 
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
 
             <!-- Collapsible Navigation & Actions -->
             <div class="collapse navbar-collapse" id="mainNav">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-center flex-row flex-wrap flex-lg-nowrap gap-1">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-stretch align-items-lg-center flex-column flex-lg-row flex-lg-wrap gap-1">
                 {% if ui_role == 'student' %}
                         <li class="nav-item">
                             <a class="nav-link d-flex align-items-center" href="{{ url_for('student.opportunities') }}">
@@ -46,6 +46,11 @@
                         <li class="nav-item">
                             <a class="nav-link d-flex align-items-center" href="{{ url_for('student.profile') }}">
                                 <i class="bi bi-person-badge me-1"></i>Profile &amp; Resume
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('student.queries') }}">
+                                <i class="bi bi-chat-square-text me-1"></i>Query Desk
                             </a>
                         </li>
                     {% elif ui_role == 'recruiter' %}
@@ -85,6 +90,11 @@
                                 <i class="bi bi-people-fill"></i><span>Team</span>
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link d-flex align-items-center" href="{{ url_for('admin.queries') }}">
+                                <i class="bi bi-chat-square-text"></i><span>Queries</span>
+                            </a>
+                        </li>
                     {% endif %}
                     <li class="nav-item">
                         <a class="nav-link cp-guide-nav-link d-flex align-items-center" href="{{ url_for('public.user_guide') }}">
@@ -94,18 +104,18 @@
                 </ul>
 
                 <!-- Right Action Cluster -->
-                <div class="d-flex align-items-center gap-2 mt-2 mt-lg-0">
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2 mt-lg-0 flex-shrink-0">
                     {% if ui_role == 'guest' %}
                         <a href="{{ url_for('auth.login_student') }}" class="btn cp-nav-action-btn btn-sm">Student Login</a>
                         <a href="{{ url_for('auth.login_recruiter') }}" class="btn cp-nav-action-btn btn-sm">Recruiter Login</a>
                         <a href="{{ url_for('auth.login_admin') }}" class="btn cp-nav-action-btn btn-sm">Placement Officer</a>
                         <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm px-3 fw-bold cp-nav-register-btn">Register</a>
                     {% else %}
-                        <span id="realtimeSyncBadge" class="badge bg-success-subtle text-success border border-success-subtle d-none d-md-inline-flex align-items-center gap-1" title="Real-Time Portal Sync Active">
+                        <span id="realtimeSyncBadge" class="badge bg-success-subtle text-success border border-success-subtle d-none d-xl-inline-flex align-items-center gap-1" title="Real-Time Portal Sync Active">
                             <span class="rounded-circle bg-success d-inline-block" style="width:7px;height:7px;"></span>
                             Live
                         </span>
-                        <a href="{{ url_for('public.notifications') }}" class="btn cp-notif-btn p-0" aria-label="Notifications" title="Notifications" id="notifBellBtn">
+                        <a href="{{ url_for('public.notifications') }}" class="btn cp-notif-btn p-0 flex-shrink-0" aria-label="Notifications" title="Notifications" id="notifBellBtn">
                             <i class="bi bi-bell-fill"></i>
                             {% if ui_unread_count and ui_unread_count > 0 %}
                                 <span class="cp-notif-dot" id="notifDotCount">{{ ui_unread_count if ui_unread_count <= 9 else '9+' }}</span>
@@ -113,19 +123,19 @@
                         </a>
                         <a href="{{ url_for('public.my_profile') }}" class="d-flex align-items-center gap-2 bg-white bg-opacity-10 rounded-pill py-1 px-2 text-white small cp-user-pill text-nowrap text-decoration-none" title="Edit My Profile & Photo">
                             {% if current_user.is_authenticated and current_user.profile_picture %}
-                                <img src="{{ url_for('public.get_avatar', user_id=current_user.id) }}" alt="Avatar" class="rounded-circle object-fit-cover" style="width: 28px; height: 28px;">
+                                <img src="{{ url_for('public.get_avatar', user_id=current_user.id) }}" alt="Avatar" class="rounded-circle object-fit-cover flex-shrink-0" style="width: 26px; height: 26px;">
                             {% else %}
                                 <span class="cp-avatar">{{ ui_initials }}</span>
                             {% endif %}
-                            <span class="fw-semibold">{{ ui_user_name }}</span>
-                            <span class="badge bg-primary-subtle text-primary rounded-pill px-2">
+                            <span class="fw-semibold text-truncate" style="max-width: 110px;">{{ ui_user_name }}</span>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill px-2 d-none d-xl-inline-block">
                                 {{ 'Officer' if ui_role == 'admin' else ui_role|capitalize }}
                             </span>
                         </a>
-                        <form method="post" action="{{ url_for('auth.logout') }}" class="d-inline m-0">
+                        <form method="post" action="{{ url_for('auth.logout') }}" class="d-inline m-0 flex-shrink-0">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="btn btn-sm btn-outline-danger text-white border-danger-subtle d-flex align-items-center gap-1 text-nowrap">
-                                <i class="bi bi-box-arrow-right"></i> Logout
+                                <i class="bi bi-box-arrow-right"></i><span class="d-none d-sm-inline">Logout</span>
                             </button>
                         </form>
                     {% endif %}
@@ -137,12 +147,14 @@
     <main class="container my-4 flex-grow-1">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
-                        {{ message }}
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                {% endfor %}
+                <div class="ch-flash-stack" id="flashAlertStack">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show ch-flash-alert mb-2" role="alert">
+                            <span>{{ message }}</span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                </div>
             {% endif %}
         {% endwith %}
 
@@ -345,6 +357,18 @@
                 } catch (_) { /* ignore transient network errors */ }
             }
             setInterval(pollRealtimeStatus, 8000);
+
+            // Auto-dismiss flash notifications after 3 seconds
+            const flashAlerts = document.querySelectorAll(".ch-flash-alert");
+            flashAlerts.forEach(function (alertEl, idx) {
+                setTimeout(function () {
+                    try {
+                        bootstrap.Alert.getOrCreateInstance(alertEl).close();
+                    } catch (_) {
+                        alertEl.remove();
+                    }
+                }, 3000 + idx * 350);
+            });
         })();
     </script>
     {% endif %}

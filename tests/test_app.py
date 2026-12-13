@@ -2,7 +2,7 @@ import io
 import os
 import tempfile
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 os.environ["FLASK_ENV"] = "testing"
 
@@ -185,7 +185,31 @@ class PlacementPortalTestCase(unittest.TestCase):
             "password": "Password123",
             "confirm_password": "Password123",
         }, follow_redirects=True)
-        self.assertIn(b"Recruiter account created!", reg.data)
+        self.assertIn(b"must authorize your account", reg.data)
+
+        # Pending recruiter cannot sign in until authorized by Placement Officer
+        pending_login = self.client.post("/login/recruiter", data={
+            "email": "megha@zoho.com", "password": "Password123"
+        }, follow_redirects=True)
+        self.assertIn(b"pending Placement Officer authorization", pending_login.data)
+
+        # Admin receives notification & authorizes recruiter
+        with app.app_context():
+            self.assertGreaterEqual(Notification.query.filter_by(category="recruiter_pending").count(), 1)
+            megha_rec = RecruiterProfile.query.join(User).filter(User.email == "megha@zoho.com").first()
+            megha_rec_id = megha_rec.id
+
+        self.client.post("/login/admin", data={"email": "tpo@campus.ac.in", "password": "Admin@123"})
+        auth_res = self.client.post(f"/admin/recruiters/{megha_rec_id}/authorize", follow_redirects=True)
+        self.assertIn(b"Authorized recruiter Megha Sen", auth_res.data)
+        self.client.post("/logout")
+
+        # Now Megha can sign in
+        ok_login = self.client.post("/login/recruiter", data={
+            "email": "megha@zoho.com", "password": "Password123"
+        }, follow_redirects=True)
+        self.assertEqual(ok_login.status_code, 200)
+        self.client.post("/logout")
 
         # Login as Razorpay recruiter (c1)
         self.client.post("/login/recruiter", data={
@@ -661,28 +685,33 @@ class PlacementPortalTestCase(unittest.TestCase):
         self.assertIn(b"Continue with Google", login_page.data)
 
         # Without OAuth credentials configured, GET /auth/google redirects back to login with a notice
-        unconfigured = self.client.get("/auth/google?portal=student", follow_redirects=True)
-        self.assertIn(b"Google OAuth 2.0 is not configured", unconfigured.data)
-
-        # With OAuth credentials configured, GET /auth/google redirects directly to accounts.google.com
-        app.config["GOOGLE_CLIENT_ID"] = "test-client-id"
-        app.config["GOOGLE_CLIENT_SECRET"] = "test-client-secret"
+        orig_cid = app.config.get("GOOGLE_CLIENT_ID", "")
+        orig_csec = app.config.get("GOOGLE_CLIENT_SECRET", "")
+        app.config["GOOGLE_CLIENT_ID"] = ""
+        app.config["GOOGLE_CLIENT_SECRET"] = ""
         try:
+            unconfigured = self.client.get("/auth/google?portal=student", follow_redirects=True)
+            self.assertIn(b"Google OAuth 2.0 is not configured", unconfigured.data)
+
+            # With OAuth credentials configured, GET /auth/google redirects directly to accounts.google.com
+            app.config["GOOGLE_CLIENT_ID"] = "test-client-id"
+            app.config["GOOGLE_CLIENT_SECRET"] = "test-client-secret"
             oauth_res = self.client.get("/auth/google?portal=student", follow_redirects=False)
             self.assertEqual(oauth_res.status_code, 302)
             self.assertIn("https://accounts.google.com/o/oauth2/v2/auth", oauth_res.location)
             self.assertIn("prompt=select_account", oauth_res.location)
-        finally:
-            app.config["GOOGLE_CLIENT_ID"] = ""
-            app.config["GOOGLE_CLIENT_SECRET"] = ""
 
-        # Missing consent must be blocked
-        res_no_consent = self.client.post(
-            "/auth/google",
-            data={"portal": "student", "google_email": "aarav@campus.ac.in", "google_name": "Aarav Sharma"},
-            follow_redirects=True,
-        )
-        self.assertIn(b"privacy consent", res_no_consent.data)
+            # Missing consent must be blocked
+            app.config["GOOGLE_CLIENT_ID"] = ""
+            res_no_consent = self.client.post(
+                "/auth/google",
+                data={"portal": "student", "google_email": "aarav@campus.ac.in", "google_name": "Aarav Sharma"},
+                follow_redirects=True,
+            )
+            self.assertIn(b"privacy consent", res_no_consent.data)
+        finally:
+            app.config["GOOGLE_CLIENT_ID"] = orig_cid
+            app.config["GOOGLE_CLIENT_SECRET"] = orig_csec
 
         # Existing student via Google with consent
         res_existing = self.client.post(
@@ -980,6 +1009,300 @@ class PlacementPortalTestCase(unittest.TestCase):
         )
         self.assertEqual(login_res.status_code, 200)
         self.assertIn(b"Priya Nair", login_res.data)
+
+    # --- 16. CampusHire v2 Features (F1 - F9) ---
+    def _upload_resume_for_priya(self):
+        self.client.post("/login/student", data={"email": "priya@gmail.com", "password": "Student@123"})
+        self.client.post(
+            "/student/profile",
+            data={
+                "roll_no": "22CS019",
+                "branch": "CSE",
+                "cgpa": "8.9",
+                "graduation_year": "2026",
+                "active_backlogs": "0",
+                "skills": "Python, SQL, Flask",
+                "resume_label": "Primary v1",
+                "resume": (io.BytesIO(b"%PDF-1.4\nPython SQL Flask resume"), "priya_v1.pdf"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.client.post("/logout")
+
+    def test_f1_shortlist_timeline_and_drive_closure(self):
+        from models import ApplicationStatusHistory, ShortlistVersion
+        from utils.scheduler import get_overdue_result_opportunities
+
+        self._upload_resume_for_priya()
+        self.client.post("/login/student", data={"email": "priya@gmail.com", "password": "Student@123"})
+        self.client.post(f"/student/apply/{self.o1_id}", follow_redirects=True)
+        self.client.post("/logout")
+
+        self.client.post("/login/recruiter", data={"email": "hr@razorpay.com", "password": "Recruiter@123"})
+        # v1 publish succeeds without reason
+        v1 = self.client.post(f"/recruiter/opportunities/{self.o1_id}/publish-shortlist", data={}, follow_redirects=True)
+        self.assertIn(b"Published Shortlist v1", v1.data)
+
+        # v2 publish without reason is rejected
+        v2_bad = self.client.post(f"/recruiter/opportunities/{self.o1_id}/publish-shortlist", data={"change_reason": ""}, follow_redirects=True)
+        self.assertIn(b"A reason is required", v2_bad.data)
+
+        # v2 publish with reason succeeds
+        v2_ok = self.client.post(f"/recruiter/opportunities/{self.o1_id}/publish-shortlist", data={"change_reason": "Added late applicants"}, follow_redirects=True)
+        self.assertIn(b"Published Shortlist v2", v2_ok.data)
+
+        # Closing drive while applicant is undecided is blocked
+        close_bad = self.client.post(f"/recruiter/opportunities/{self.o1_id}/close-drive", follow_redirects=True)
+        self.assertIn(b"Cannot close drive", close_bad.data)
+
+        with app.app_context():
+            self.assertEqual(ShortlistVersion.query.filter_by(opportunity_id=self.o1_id).count(), 2)
+            app_row = Application.query.filter_by(opportunity_id=self.o1_id).first()
+            self.assertGreaterEqual(ApplicationStatusHistory.query.filter_by(application_id=app_row.id).count(), 1)
+            opp = db.session.get(Opportunity, self.o1_id)
+            opp.result_deadline = datetime.utcnow() - timedelta(days=1)
+            db.session.commit()
+            self.assertIn(opp.id, [o.id for o in get_overdue_result_opportunities()])
+
+    def test_f2_explainable_eligibility_and_simulator(self):
+        from models import PlacementPolicy
+        from utils.eligibility import evaluate_eligibility_structured, simulate
+
+        with app.app_context():
+            db.session.add(PlacementPolicy(max_offers_per_student=2, upgrade_multiplier=2.0, allow_higher_tier_only=True))
+            db.session.commit()
+            s1 = db.session.get(StudentProfile, self.s1_id)
+            s1.resume_filename = "dummy.pdf"
+            db.session.commit()
+
+            opp = db.session.get(Opportunity, self.o1_id)
+            res = evaluate_eligibility_structured(s1, opp)
+            self.assertFalse(res["eligible"])
+            self.assertTrue(any(not r["passed"] and "expected" in r and "actual" in r for r in res["reasons"]))
+
+            sim = simulate(s1, overrides={"cgpa": 9.0, "active_backlogs": 0}, opportunities=[opp])
+            self.assertEqual(len(sim["unlocked"]), 1)
+            # Ensure DB was never mutated
+            self.assertEqual(db.session.get(StudentProfile, self.s1_id).cgpa, 7.2)
+
+    def test_f3_resume_versions_and_followup(self):
+        from models import Resume
+        from utils.scheduler import notify_follow_up_reminders
+
+        self._upload_resume_for_priya()
+        self.client.post("/login/student", data={"email": "priya@gmail.com", "password": "Student@123"})
+        self.client.post(f"/student/apply/{self.o1_id}", follow_redirects=True)
+        with app.app_context():
+            priya = db.session.get(StudentProfile, self.s2_id)
+            self.assertGreaterEqual(Resume.query.filter_by(student_id=priya.id).count(), 1)
+            app_row = Application.query.filter_by(student_id=priya.id).first()
+            res = self.client.post(
+                f"/student/applications/{app_row.id}/note",
+                data={"follow_up_on": date.today().strftime("%Y-%m-%d"), "private_note": "Ping HR"},
+                follow_redirects=True,
+            )
+            self.assertEqual(res.status_code, 200)
+            notify_follow_up_reminders(date.today())
+            self.assertGreaterEqual(Notification.query.filter_by(category="follow_up_reminder").count(), 1)
+
+    def test_f4_offer_policy_and_joining(self):
+        from models import Offer, PlacementPolicy
+
+        self._upload_resume_for_priya()
+        with app.app_context():
+            db.session.add(PlacementPolicy(max_offers_per_student=2, upgrade_multiplier=2.0, allow_higher_tier_only=True))
+            infosys_comp = Company.query.filter_by(name="Infosys").first()
+            razorpay_comp = Company.query.filter_by(name="Razorpay").first()
+            reg_opp = Opportunity(
+                company_id=infosys_comp.id,
+                title="Regular Dev",
+                drive_type="Placement",
+                drive_tier="Regular",
+                ctc_or_stipend="6.0 LPA",
+                ctc_lpa=6.0,
+                description="Regular role",
+                min_cgpa=6.0,
+                eligible_branches="ALL",
+                eligible_grad_year=2026,
+                max_backlogs=1,
+                deadline=date.today() + timedelta(days=10),
+                is_open=True,
+            )
+            dream_opp = Opportunity(
+                company_id=razorpay_comp.id,
+                title="Dream SDE",
+                drive_type="Placement",
+                drive_tier="Dream",
+                ctc_or_stipend="10.0 LPA",
+                ctc_lpa=10.0,
+                description="Dream role",
+                min_cgpa=7.0,
+                eligible_branches="ALL",
+                eligible_grad_year=2026,
+                max_backlogs=0,
+                deadline=date.today() + timedelta(days=10),
+                is_open=True,
+            )
+            db.session.add_all([reg_opp, dream_opp])
+            db.session.flush()
+            a1 = Application(student_id=self.s2_id, opportunity_id=reg_opp.id, status="Selected")
+            a2 = Application(student_id=self.s2_id, opportunity_id=dream_opp.id, status="Selected")
+            db.session.add_all([a1, a2])
+            db.session.flush()
+            o1 = Offer(application_id=a1.id, tier="Regular", package="6.0 LPA", ctc_lpa=6.0, status="Accepted")
+            # 10 LPA is < 2x of 6 LPA (12 LPA) -> accepting must be blocked!
+            o2 = Offer(application_id=a2.id, tier="Dream", package="10.0 LPA", ctc_lpa=10.0, status="Offered")
+            db.session.add_all([o1, o2])
+            db.session.commit()
+            o2_id = o2.id
+
+        self.client.post("/login/student", data={"email": "priya@gmail.com", "password": "Student@123"})
+        res = self.client.post(f"/student/offers/{o2_id}/respond", data={"decision": "Accepted"}, follow_redirects=True)
+        self.assertIn(b"Cannot accept offer", res.data)
+
+    def test_f5_audit_trail_and_fairness_report(self):
+        from models import AuditLog
+
+        self._upload_resume_for_priya()
+        self.client.post("/login/student", data={"email": "priya@gmail.com", "password": "Student@123"})
+        self.client.post(f"/student/apply/{self.o1_id}", follow_redirects=True)
+        self.client.post("/logout")
+
+        self.client.post("/login/admin", data={"email": "tpo@campus.ac.in", "password": "Admin@123"})
+        with app.app_context():
+            app_row = Application.query.first()
+            app_id = app_row.id
+        self.client.post(f"/admin/applications/{app_id}/status", data={"status": "Shortlisted", "remarks": "Override test"})
+        rep = self.client.get("/admin/reports")
+        self.assertEqual(rep.status_code, 200)
+        self.assertIn(b"Fairness Report", rep.data)
+        csv_res = self.client.get("/admin/reports/fairness-export")
+        self.assertEqual(csv_res.status_code, 200)
+        self.assertIn(b"SHORTLIST RATE BY BRANCH", csv_res.data)
+        with app.app_context():
+            self.assertGreaterEqual(AuditLog.query.filter_by(action="status_override").count(), 1)
+
+    def test_f6_job_match_score(self):
+        from utils.ats_analyzer import match_resume_to_job
+
+        with app.app_context():
+            opp = db.session.get(Opportunity, self.o1_id)
+            opp.description = "Looking for Python, Flask, SQL and Docker skills."
+            db.session.commit()
+            m1 = match_resume_to_job("Experienced in Python and SQL", opp)
+            m2 = match_resume_to_job("Experienced in Python and SQL", opp)
+            self.assertEqual(m1, m2)
+            self.assertIn("python", m1["matched_keywords"])
+            self.assertIn("docker", m1["missing_keywords"])
+
+    def test_f7_interview_ics_download(self):
+        from models import InterviewSchedule
+
+        self._upload_resume_for_priya()
+        with app.app_context():
+            app_row = Application(student_id=self.s2_id, opportunity_id=self.o1_id, status="Interview Scheduled")
+            db.session.add(app_row)
+            db.session.flush()
+            sched = InterviewSchedule(
+                application_id=app_row.id,
+                round_name="Round 1",
+                start_time=datetime.utcnow() + timedelta(days=1),
+                end_time=datetime.utcnow() + timedelta(days=1, hours=1),
+                venue="Room 101",
+            )
+            db.session.add(sched)
+            db.session.commit()
+            sched_id = sched.id
+
+        self.client.post("/login/student", data={"email": "priya@gmail.com", "password": "Student@123"})
+        ics_res = self.client.get(f"/student/interviews/{sched_id}/ics")
+        self.assertEqual(ics_res.status_code, 200)
+        self.assertIn(b"BEGIN:VCALENDAR", ics_res.data)
+
+    def test_f8_student_query_desk_and_public_faq(self):
+        from models import Query
+
+        self.client.post("/login/student", data={"email": "priya@gmail.com", "password": "Student@123"})
+        q_res = self.client.post(
+            "/student/queries",
+            data={"subject": "Transcript deadline", "message": "When are transcripts due?"},
+            follow_redirects=True,
+        )
+        self.assertIn(b"Transcript deadline", q_res.data)
+        self.client.post("/logout")
+
+        # Verify only Placement Officer (admin) received the student_query notification
+        with app.app_context():
+            q_notifs = Notification.query.filter_by(category="student_query").all()
+            self.assertGreaterEqual(len(q_notifs), 1)
+            self.assertTrue(all(db.session.get(User, n.user_id).role == "admin" for n in q_notifs))
+
+        self.client.post("/login/admin", data={"email": "tpo@campus.ac.in", "password": "Admin@123"})
+        with app.app_context():
+            q_id = Query.query.first().id
+        self.client.post(
+            f"/admin/queries/{q_id}/reply",
+            data={"message": "By Friday 5 PM.", "status": "Answered", "visibility": "public"},
+            follow_redirects=True,
+        )
+        guide_res = self.client.get("/user-guide")
+        self.assertIn(b"Transcript deadline", guide_res.data)
+        self.assertIn(b"By Friday 5 PM.", guide_res.data)
+
+    def test_f9_role_access_control(self):
+        # Student cannot access admin or recruiter routes
+        self.client.post("/login/student", data={"email": "priya@gmail.com", "password": "Student@123"})
+        self.assertEqual(self.client.get("/admin/dashboard").status_code, 403)
+        self.assertEqual(self.client.get("/recruiter/dashboard").status_code, 403)
+        self.client.post("/logout")
+
+        # Recruiter cannot access admin or student routes
+        self.client.post("/login/recruiter", data={"email": "hr@razorpay.com", "password": "Recruiter@123"})
+        self.assertEqual(self.client.get("/admin/dashboard").status_code, 403)
+        self.assertEqual(self.client.get("/student/opportunities").status_code, 403)
+
+    def test_google_oauth_role_isolation_and_recruiter_approval(self):
+        # 1. Admin email signing in on student Google portal must be BLOCKED (never redirects to admin)
+        bad_res = self.client.post(
+            "/auth/google",
+            data={
+                "portal": "student",
+                "google_email": "tpo@campus.ac.in",
+                "google_name": "Placement Officer",
+                "google_consent": "1",
+            },
+            follow_redirects=False,
+        )
+        self.assertEqual(bad_res.status_code, 302)
+        self.assertIn("/login", bad_res.location)
+        self.assertEqual(self.client.get("/admin/dashboard").status_code, 302)  # still unauthenticated
+
+        # 2. Unauthorized email signing in on admin Google portal must be BLOCKED
+        bad_admin = self.client.post(
+            "/auth/google",
+            data={
+                "portal": "admin",
+                "google_email": "random.stranger@gmail.com",
+                "google_name": "Stranger",
+                "google_consent": "1",
+            },
+            follow_redirects=True,
+        )
+        self.assertIn(b"No authorized account found", bad_admin.data)
+
+        # 3. New student signing in via Google on student portal redirects to /student/profile
+        ok_student = self.client.post(
+            "/auth/google",
+            data={
+                "portal": "student",
+                "google_email": "new.student@gmail.com",
+                "google_name": "New Student",
+                "google_consent": "1",
+            },
+            follow_redirects=False,
+        )
+        self.assertEqual(ok_student.status_code, 302)
+        self.assertIn("/student/profile", ok_student.location)
 
 
 if __name__ == "__main__":

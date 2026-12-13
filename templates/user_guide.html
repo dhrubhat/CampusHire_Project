@@ -285,6 +285,34 @@
             </div>
         </div>
 
+        {% if public_faqs %}
+        <!-- Public FAQs from Student Query Desk (F8) -->
+        <div id="public-faqs" class="card mb-4 p-4 p-md-5">
+            <div class="d-flex align-items-center gap-3 mb-4">
+                <div class="cp-kpi-icon bg-light text-primary border">
+                    <i class="bi bi-question-circle"></i>
+                </div>
+                <div>
+                    <h3 class="mb-0 fw-semibold">Placement Cell Public FAQs</h3>
+                    <p class="text-muted small mb-0">Answered student queries published for all applicants</p>
+                </div>
+            </div>
+            <div class="d-flex flex-column gap-3">
+                {% for faq in public_faqs %}
+                <div class="p-3 rounded-3 border">
+                    <div class="fw-semibold text-dark">{{ faq.subject }}</div>
+                    <div class="small text-muted mb-2">{{ faq.message }}</div>
+                    {% for r in faq.replies %}
+                    <div class="p-2 rounded bg-light border small">
+                        {{ r.message }}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
     </div>
 </div>
 {% endblock %}

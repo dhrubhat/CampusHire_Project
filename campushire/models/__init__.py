@@ -68,6 +68,12 @@ class StudentProfile(db.Model):
     applications = db.relationship(
         "Application", backref="student", lazy=True, cascade="all, delete-orphan"
     )
+    resumes = db.relationship(
+        "Resume", backref="student", lazy=True, cascade="all, delete-orphan", order_by="Resume.uploaded_at.desc()"
+    )
+    queries = db.relationship(
+        "Query", backref="student", lazy=True, cascade="all, delete-orphan"
+    )
 
 
 class Company(db.Model):
@@ -94,6 +100,7 @@ class RecruiterProfile(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), unique=True, nullable=False)
     company_id = db.Column(db.Integer, db.ForeignKey("companies.id"), nullable=False)
     designation = db.Column(db.String(100), nullable=False, default="Talent Acquisition")
+    is_authorized = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
 
@@ -113,6 +120,8 @@ class Opportunity(db.Model):
     eligible_grad_year = db.Column(db.Integer, nullable=False, default=2026)
     max_backlogs = db.Column(db.Integer, nullable=False, default=0)
     deadline = db.Column(db.Date, nullable=False)
+    result_deadline = db.Column(db.DateTime, nullable=True)
+    drive_closed_at = db.Column(db.DateTime, nullable=True)
     is_open = db.Column(db.Boolean, nullable=False, default=True)
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
@@ -125,6 +134,9 @@ class Opportunity(db.Model):
     schedules = db.relationship(
         "DriveSchedule", backref="opportunity", lazy=True, cascade="all, delete-orphan"
     )
+    shortlist_versions = db.relationship(
+        "ShortlistVersion", backref="opportunity", lazy=True, cascade="all, delete-orphan", order_by="ShortlistVersion.version_no.desc()"
+    )
 
 
 class Application(db.Model):
@@ -136,8 +148,11 @@ class Application(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     student_id = db.Column(db.Integer, db.ForeignKey("student_profiles.id"), nullable=False)
     opportunity_id = db.Column(db.Integer, db.ForeignKey("opportunities.id"), nullable=False)
+    resume_id = db.Column(db.Integer, db.ForeignKey("resumes.id"), nullable=True)
     status = db.Column(db.String(30), nullable=False, default="Applied")
     remarks = db.Column(db.String(255), nullable=True)
+    follow_up_on = db.Column(db.Date, nullable=True)
+    private_note = db.Column(db.Text, nullable=True)
     interview_feedback = db.Column(db.Text, nullable=True)
     difficulty_rating = db.Column(db.Integer, nullable=True)
     applied_at = db.Column(db.DateTime, default=utcnow, nullable=False)
@@ -145,6 +160,13 @@ class Application(db.Model):
 
     interviews = db.relationship(
         "InterviewSchedule", backref="application", lazy=True, cascade="all, delete-orphan"
+    )
+    status_history = db.relationship(
+        "ApplicationStatusHistory", backref="application", lazy=True, cascade="all, delete-orphan", order_by="ApplicationStatusHistory.changed_at.asc()"
+    )
+    resume = db.relationship("Resume", foreign_keys=[resume_id])
+    offer = db.relationship(
+        "Offer", backref="application", uselist=False, cascade="all, delete-orphan"
     )
 
 
@@ -199,3 +221,111 @@ class Notification(db.Model):
     created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
 
     recipient = db.relationship("User", backref=db.backref("notifications", lazy=True, cascade="all, delete-orphan"))
+
+
+class ShortlistVersion(db.Model):
+    __tablename__ = "shortlist_versions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    opportunity_id = db.Column(db.Integer, db.ForeignKey("opportunities.id"), nullable=False, index=True)
+    version_no = db.Column(db.Integer, nullable=False, default=1)
+    published_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    published_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    change_reason = db.Column(db.String(255), nullable=True)
+    summary = db.Column(db.Text, nullable=True)
+
+    publisher = db.relationship("User", foreign_keys=[published_by])
+
+
+class ApplicationStatusHistory(db.Model):
+    __tablename__ = "application_status_history"
+
+    id = db.Column(db.Integer, primary_key=True)
+    application_id = db.Column(db.Integer, db.ForeignKey("applications.id"), nullable=False, index=True)
+    status = db.Column(db.String(30), nullable=False)
+    note = db.Column(db.String(255), nullable=True)
+    changed_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    changed_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+    actor = db.relationship("User", foreign_keys=[changed_by])
+
+
+class PlacementPolicy(db.Model):
+    __tablename__ = "placement_policies"
+
+    id = db.Column(db.Integer, primary_key=True)
+    max_offers_per_student = db.Column(db.Integer, nullable=False, default=2)
+    upgrade_multiplier = db.Column(db.Float, nullable=False, default=2.0)
+    allow_higher_tier_only = db.Column(db.Boolean, nullable=False, default=True)
+    default_min_cgpa = db.Column(db.Float, nullable=False, default=0.0)
+    default_max_backlogs = db.Column(db.Integer, nullable=False, default=0)
+    updated_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class Resume(db.Model):
+    __tablename__ = "resumes"
+
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("student_profiles.id"), nullable=False, index=True)
+    label = db.Column(db.String(100), nullable=False, default="Primary Resume")
+    file_path = db.Column(db.String(255), nullable=False)
+    ats_score = db.Column(db.Integer, nullable=False, default=0)
+    ats_feedback = db.Column(db.Text, nullable=True)
+    uploaded_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+
+class Offer(db.Model):
+    __tablename__ = "offers"
+
+    id = db.Column(db.Integer, primary_key=True)
+    application_id = db.Column(db.Integer, db.ForeignKey("applications.id"), unique=True, nullable=False)
+    tier = db.Column(db.String(30), nullable=False, default="Regular")
+    package = db.Column(db.String(60), nullable=False)
+    ctc_lpa = db.Column(db.Float, nullable=False, default=0.0)
+    status = db.Column(db.String(30), nullable=False, default="Offered")  # Offered, Accepted, Declined, Joined, Delayed
+    joining_date = db.Column(db.Date, nullable=True)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow, nullable=False)
+
+
+class AuditLog(db.Model):
+    __tablename__ = "audit_logs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True, index=True)
+    action = db.Column(db.String(80), nullable=False)
+    entity = db.Column(db.String(60), nullable=False)
+    entity_id = db.Column(db.Integer, nullable=True)
+    before = db.Column(db.Text, nullable=True)
+    after = db.Column(db.Text, nullable=True)
+    at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+    actor = db.relationship("User", foreign_keys=[user_id])
+
+
+class Query(db.Model):
+    __tablename__ = "queries"
+
+    id = db.Column(db.Integer, primary_key=True)
+    student_id = db.Column(db.Integer, db.ForeignKey("student_profiles.id"), nullable=False, index=True)
+    subject = db.Column(db.String(150), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    status = db.Column(db.String(30), nullable=False, default="Open")  # Open, Answered, Closed
+    visibility = db.Column(db.String(20), nullable=False, default="private")  # private, public
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+    replies = db.relationship(
+        "QueryReply", backref="query", lazy=True, cascade="all, delete-orphan", order_by="QueryReply.created_at.asc()"
+    )
+
+
+class QueryReply(db.Model):
+    __tablename__ = "query_replies"
+
+    id = db.Column(db.Integer, primary_key=True)
+    query_id = db.Column(db.Integer, db.ForeignKey("queries.id"), nullable=False, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+
+    author = db.relationship("User", foreign_keys=[user_id])

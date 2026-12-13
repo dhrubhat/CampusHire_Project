@@ -203,4 +203,85 @@
         </table>
     </div>
 </div>
+
+<!-- Fairness Report & Audit Trail (F5) -->
+{% if fairness is defined %}
+<div class="card border-0 shadow-sm mt-4" id="fairness-report">
+    <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h5 class="mb-0 fw-bold"><i class="bi bi-shield-check me-2 text-primary"></i>Fairness Report &amp; Audit Trail</h5>
+        <a href="{{ url_for('admin.reports_fairness_export') }}" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-download me-1"></i>Export Fairness &amp; Audit CSV
+        </a>
+    </div>
+    <div class="card-body">
+        <div class="row g-4 mb-4">
+            <div class="col-md-6">
+                <h6 class="fw-bold small text-uppercase text-muted">Shortlist Rate by Branch</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr><th>Branch</th><th>Apps</th><th>Shortlisted+</th><th>Rate</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for b in fairness.branch_rates %}
+                            <tr>
+                                <td class="fw-semibold">{{ b.branch }}</td>
+                                <td>{{ b.total_apps }}</td>
+                                <td>{{ b.shortlisted }}</td>
+                                <td>{{ b.rate_pct }}%</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-muted text-center">No applications yet.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h6 class="fw-bold small text-uppercase text-muted">Shortlist Rate by CGPA Band</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead class="table-light">
+                            <tr><th>CGPA Band</th><th>Apps</th><th>Shortlisted+</th><th>Rate</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for band in fairness.cgpa_bands %}
+                            <tr>
+                                <td class="fw-semibold">{{ band.band }}</td>
+                                <td>{{ band.total_apps }}</td>
+                                <td>{{ band.shortlisted }}</td>
+                                <td>{{ band.rate_pct }}%</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <h6 class="fw-bold small text-uppercase text-muted">Recent Audit Logs &amp; Admin Overrides ({{ fairness.audit_logs|length }})</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover mb-0">
+                <thead class="table-light">
+                    <tr><th>Time</th><th>Actor ID</th><th>Action</th><th>Entity</th><th>Before</th><th>After</th></tr>
+                </thead>
+                <tbody>
+                    {% for log in fairness.audit_logs[:15] %}
+                    <tr>
+                        <td class="small text-muted">{{ log.at.strftime('%Y-%m-%d %H:%M') if log.at else '' }}</td>
+                        <td>{{ log.user_id or 'System' }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ log.action }}</span></td>
+                        <td class="small">{{ log.entity }} #{{ log.entity_id or '-' }}</td>
+                        <td class="small text-muted">{{ log.before or '—' }}</td>
+                        <td class="small">{{ log.after or '—' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-muted text-center py-3">No audit events recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

@@ -172,7 +172,65 @@
     </div>
 </div>
 
+<!-- Overdue Results Card (F1) -->
+{% if overdue_opportunities %}
+<div class="card border-danger shadow-sm mb-4">
+    <div class="card-header bg-danger-subtle text-danger-emphasis py-2 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-alarm-fill me-2"></i>Overdue Results ({{ overdue_opportunities|length }})</span>
+        <span class="badge bg-danger">Action Needed</span>
+    </div>
+    <div class="card-body">
+        <div class="list-group list-group-flush">
+            {% for opp in overdue_opportunities %}
+            <div class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <div class="fw-semibold">{{ opp.company.name }} &mdash; {{ opp.title }}</div>
+                    <div class="small text-muted">
+                        Result deadline was <strong>{{ opp.result_deadline.strftime('%Y-%m-%d %H:%M') }}</strong>
+                        &bull; {{ opp.applications|length }} total applicant(s)
+                    </div>
+                </div>
+                <a href="{{ url_for('admin.applicants', opp_id=opp.id) }}" class="btn btn-sm btn-outline-danger">
+                    Review Applicants
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <!-- Quick Actions Control Box -->
+{% if policy is defined %}
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-sliders2 text-primary me-2"></i>Campus Offer-Cap &amp; Upgrade Policy (F2)</span>
+        <span class="badge bg-light text-dark border">Max {{ policy.max_offers_per_student }} offers &bull; {{ policy.upgrade_multiplier }}&times; rule</span>
+    </div>
+    <div class="card-body py-2">
+        <form method="post" action="{{ url_for('admin.update_policy') }}" class="row g-2 align-items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Max Offers / Student</label>
+                <input type="number" min="1" max="10" name="max_offers_per_student" class="form-control form-control-sm" value="{{ policy.max_offers_per_student }}" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Upgrade Multiplier (&times;)</label>
+                <input type="number" step="0.1" min="1.0" max="10.0" name="upgrade_multiplier" class="form-control form-control-sm" value="{{ policy.upgrade_multiplier }}" required>
+            </div>
+            <div class="col-md-3">
+                <div class="form-check mt-3">
+                    <input class="form-check-input" type="checkbox" name="allow_higher_tier_only" id="higherTierCheck" {{ 'checked' if policy.allow_higher_tier_only else '' }}>
+                    <label class="form-check-label small" for="higherTierCheck">Require Higher Tier</label>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-sm btn-outline-primary w-100">Save Policy</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
 {% if recent_notifications %}
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">

@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Admin Query Desk | CampusHire{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+    <div>
+        <h2 class="fw-bold mb-1">Student Query Desk (Placement Cell)</h2>
+        <p class="text-muted mb-0">Respond to student grievances and publish helpful answers to the Public FAQ.</p>
+    </div>
+    <span class="badge bg-warning text-dark fs-6">{{ open_count }} Open Queries</span>
+</div>
+
+<div class="d-flex flex-column gap-3">
+    {% for q in queries %}
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                <div>
+                    <h5 class="fw-bold mb-0">{{ q.subject }}</h5>
+                    <div class="small text-muted">
+                        From <strong>{{ q.student.user.full_name }}</strong> ({{ q.student.roll_no }}, {{ q.student.branch }})
+                        &bull; {{ q.created_at.strftime('%Y-%m-%d %H:%M') }}
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <span class="badge {{ 'bg-warning text-dark' if q.status == 'Open' else ('bg-success' if q.status == 'Answered' else 'bg-secondary') }}">{{ q.status }}</span>
+                    <span class="badge bg-light text-dark border">{{ q.visibility|title }}</span>
+                </div>
+            </div>
+            <p class="mb-3">{{ q.message }}</p>
+
+            {% if q.replies %}
+            <div class="mb-3 d-flex flex-column gap-2">
+                {% for r in q.replies %}
+                <div class="p-2 rounded bg-light border small">
+                    <strong>{{ r.author.full_name }}:</strong> {{ r.message }}
+                    <span class="text-muted ms-2">({{ r.created_at.strftime('%Y-%m-%d %H:%M') }})</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="post" action="{{ url_for('admin.reply_query', query_id=q.id) }}" class="row g-2 align-items-end">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="col-md-6">
+                    <input type="text" name="message" class="form-control form-control-sm" placeholder="Write a response...">
+                </div>
+                <div class="col-md-2">
+                    <select name="status" class="form-select form-select-sm">
+                        {% for st in ['Open', 'Answered', 'Closed'] %}
+                        <option value="{{ st }}" {{ 'selected' if q.status == st else '' }}>{{ st }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="visibility" class="form-select form-select-sm">
+                        <option value="private" {{ 'selected' if q.visibility == 'private' else '' }}>Private</option>
+                        <option value="public" {{ 'selected' if q.visibility == 'public' else '' }}>Public FAQ</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary btn-sm w-100">Save Reply</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm"><div class="card-body text-center py-4 text-muted">No student queries yet.</div></div>
+    {% endfor %}
+</div>
+{% endblock %}

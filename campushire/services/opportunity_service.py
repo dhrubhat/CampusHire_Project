@@ -1,5 +1,16 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Tuple, Optional
+
+
+def _parse_result_deadline(raw: str, fallback_date) -> datetime:
+    cleaned = (raw or "").strip()
+    if cleaned:
+        for fmt in ("%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M", "%Y-%m-%d"):
+            try:
+                return datetime.strptime(cleaned, fmt)
+            except ValueError:
+                continue
+    return datetime.combine(fallback_date + timedelta(days=7), datetime.min.time().replace(hour=18, minute=0))
 from flask import Request
 from campushire.extensions import db
 from campushire.models import Company, Opportunity
@@ -35,6 +46,8 @@ def create_opportunity_from_form(req: Request, company: Company) -> Tuple[Option
 
     drive_tier = infer_drive_tier(drive_type, ctc_lpa, explicit_tier)
 
+    result_deadline = _parse_result_deadline(req.form.get("result_deadline", ""), deadline)
+
     opp = Opportunity(
         company_id=company.id,
         title=title,
@@ -48,6 +61,7 @@ def create_opportunity_from_form(req: Request, company: Company) -> Tuple[Option
         eligible_grad_year=eligible_grad_year,
         max_backlogs=max_backlogs,
         deadline=deadline,
+        result_deadline=result_deadline,
         is_open=True,
     )
     db.session.add(opp)
@@ -96,5 +110,7 @@ def update_opportunity_from_form(req: Request, opp: Opportunity) -> Tuple[bool, 
     opp.max_backlogs = max_backlogs
     opp.eligible_grad_year = eligible_grad_year
     opp.deadline = deadline
+    if req.form.get("result_deadline", "").strip():
+        opp.result_deadline = _parse_result_deadline(req.form.get("result_deadline", ""), deadline)
     db.session.commit()
     return True, "Drive details updated."
